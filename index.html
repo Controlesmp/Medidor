@@ -85,6 +85,7 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
 #aj-full{position:fixed;inset:0;background:#0B1A10;z-index:40;display:flex;flex-direction:column}
 .aj-top{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff}
 .aj-volver{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:26px;width:40px;height:40px;border-radius:50%;cursor:pointer;line-height:1;flex:none}
+.aj-zoom{background:rgba(255,255,255,.15);border:none;color:#fff;font-family:'Nunito',sans-serif;font-weight:700;font-size:12.5px;padding:0 12px;height:34px;border-radius:17px;cursor:pointer;flex:none}
 .aj-hint{flex:1;text-align:center;font-family:'Nunito',sans-serif;font-weight:700;font-size:13.5px;line-height:1.3}
 .aj-lienzo{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .aj-lienzo canvas{width:auto;border-radius:0}
@@ -262,7 +263,7 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
   <div class="aj-top">
     <button class="aj-volver" onclick="cerrarAjusteFull()" aria-label="Volver a la explicación">‹</button>
     <div class="aj-hint" id="aj-hint">Arrastrá cada cruz a su lugar</div>
-    <div style="width:40px;flex:none"></div>
+    <button class="aj-zoom" id="aj-zoom" onclick="alternarVista()">Ver todo</button>
   </div>
   <div class="aj-lienzo" id="aj-lienzo"><canvas id="cv"></canvas></div>
   <div class="aj-abajo">
@@ -595,7 +596,11 @@ function dibujarCapa(r, est, listo, w, v) {
 async function fotoCompleta(v) {
   try {
     if (!window.ImageCapture || !CAM.stream) return null;
-    const blob = await new ImageCapture(CAM.stream.getVideoTracks()[0]).takePhoto();
+    // algunos celulares tardan mucho en modo foto: si no responde rápido, se usa el cuadro del video
+    const blob = await Promise.race([
+      new ImageCapture(CAM.stream.getVideoTracks()[0]).takePhoto(),
+      new Promise((_, no) => setTimeout(() => no(new Error("lento")), 2000)),
+    ]);
     const bmp = await createImageBitmap(blob);
     // si vino girada respecto de lo que se veía en pantalla, mejor usar el cuadro del video
     const mismaOrientacion = (bmp.width >= bmp.height) === (v.videoWidth >= v.videoHeight);
@@ -833,6 +838,24 @@ function detectarPie(img, Hpi) {
 // corners: [A cercana izq, B cercana der, C lejana der, D lejana izq]. estIdx: la que se estima (o null)
 const AJ = { img: null, scale: 1, handles: null, drag: null, cm: null, lw: 0, lh: 0, listo: false, estIdx: 3, movidas: new Set() };
 const PAD = 30; // margen para que las cruces de las puntas no queden pegadas al borde
+// parte de la foto que se ve al marcar: por defecto, un zoom sobre la hoja (sin lo que sobra a los costados)
+AJ.vista = { x: 0, y: 0, w: 1, h: 1 }; AJ.verTodo = false;
+function calcularVista() {
+  const iw = AJ.img.width, ih = AJ.img.height, h = AJ.handles;
+  if (AJ.verTodo) { AJ.vista = { x: 0, y: 0, w: iw, h: ih }; return; }
+  const pts = [...h.corners, h.heel, h.toe];
+  let x0 = Math.min(...pts.map((p) => p.x)), x1 = Math.max(...pts.map((p) => p.x));
+  let y0 = Math.min(...pts.map((p) => p.y)), y1 = Math.max(...pts.map((p) => p.y));
+  const m = Math.max(x1 - x0, y1 - y0) * 0.08;   // un poco de aire alrededor
+  x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(iw, x1 + m); y1 = Math.min(ih, y1 + m);
+  if (x1 - x0 < iw * 0.15 || y1 - y0 < ih * 0.15) { AJ.vista = { x: 0, y: 0, w: iw, h: ih }; return; }
+  AJ.vista = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+function alternarVista() {
+  AJ.verTodo = !AJ.verTodo;
+  $("aj-zoom").textContent = AJ.verTodo ? "Acercar" : "Ver todo";
+  calcularVista(); ajustarTamano();
+}
 
 function iniciarAjuste() {
   $("lbl-aviso").textContent = "Analizando la foto…";
@@ -889,6 +912,8 @@ function abrirAjusteFull() {
   if (!AJ.listo) return;
   $("aj-full").classList.remove("hide");
   document.body.style.overflow = "hidden";
+  AJ.verTodo = false; $("aj-zoom").textContent = "Ver todo";
+  calcularVista();
   actualizarHint();
   ajustarTamano();
 }
@@ -899,11 +924,12 @@ function cerrarAjusteFull() {
 function ajustarTamano() {
   if (!AJ.img || $("aj-full").classList.contains("hide")) return;
   const caja = $("aj-lienzo").getBoundingClientRect();
-  const sw = (caja.width - PAD * 2) / AJ.img.width;
-  const sh = (caja.height - PAD * 2) / AJ.img.height;
+  const V = AJ.vista;
+  const sw = (caja.width - PAD * 2) / V.w;
+  const sh = (caja.height - PAD * 2) / V.h;
   AJ.scale = Math.max(0.01, Math.min(sw, sh));
-  AJ.lw = AJ.img.width * AJ.scale + PAD * 2;
-  AJ.lh = AJ.img.height * AJ.scale + PAD * 2;
+  AJ.lw = V.w * AJ.scale + PAD * 2;
+  AJ.lh = V.h * AJ.scale + PAD * 2;
   const cv = $("cv"), dpr = window.devicePixelRatio || 1;
   cv.width = Math.round(AJ.lw * dpr); cv.height = Math.round(AJ.lh * dpr);
   cv.style.width = AJ.lw + "px"; cv.style.height = AJ.lh + "px";
@@ -940,8 +966,9 @@ function dibujar() {
   const dpr = cv.width / AJ.lw;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, AJ.lw, AJ.lh);
-  ctx.drawImage(img, PAD, PAD, img.width * AJ.scale, img.height * AJ.scale);
-  const P = (p) => ({ x: p.x * AJ.scale + PAD, y: p.y * AJ.scale + PAD });
+  const V = AJ.vista;
+  ctx.drawImage(img, V.x, V.y, V.w, V.h, PAD, PAD, V.w * AJ.scale, V.h * AJ.scale);
+  const P = (p) => ({ x: (p.x - V.x) * AJ.scale + PAD, y: (p.y - V.y) * AJ.scale + PAD });
   // contorno de la hoja (punteado en los lados que tocan la punta estimada)
   for (let i = 0; i < 4; i++) {
     const a = P(h.corners[i]), b = P(h.corners[(i + 1) % 4]);
@@ -1019,7 +1046,7 @@ function evPos(e) {
   const fx = AJ.lw / r.width, fy = AJ.lh / r.height;
   const cx = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * fx - PAD;
   const cy = ((e.touches ? e.touches[0].clientY : e.clientY) - r.top) * fy - PAD;
-  return { x: cx / AJ.scale, y: cy / AJ.scale };
+  return { x: cx / AJ.scale + AJ.vista.x, y: cy / AJ.scale + AJ.vista.y };
 }
 function hitTest(x, y) {
   const h = AJ.handles; if (!h) return null;
