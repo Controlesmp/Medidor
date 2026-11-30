@@ -68,7 +68,9 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
 #cam-modal{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
 #cam-video{flex:1;width:100%;object-fit:cover;background:#000}
 .cam-overlay{position:absolute;inset:0;pointer-events:none}
-.cam-marco{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:56%;aspect-ratio:21/29.7;border:3px dashed rgba(255,255,255,.9);border-radius:8px;box-shadow:0 0 0 2000px rgba(0,0,0,.25)}
+#cam-puntas{width:100%;height:100%}
+#cam-forzar{pointer-events:auto;background:none;border:none;color:#fff;text-decoration:underline;font-family:'Nunito',sans-serif;font-size:13px;cursor:pointer;opacity:.85}
+.cam-marco{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:56%;aspect-ratio:21/29.7;border:2px dashed rgba(255,255,255,.55);border-radius:8px}
 .cam-marco::after{content:"talón acá abajo";position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:12px;color:#fff;background:rgba(23,133,59,.92);padding:3px 10px;border-radius:8px;white-space:nowrap;font-family:'Nunito',sans-serif}
 .cam-top{position:absolute;top:0;left:0;right:0;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(rgba(0,0,0,.55),transparent)}
 .cam-msg{font-family:'Baloo 2',sans-serif;font-weight:700;font-size:16px;color:#fff;text-align:center;flex:1}
@@ -202,11 +204,12 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
 <!-- VISOR DE CÁMARA GUIADO -->
 <div id="cam-modal" class="hide">
   <video id="cam-video" autoplay playsinline muted></video>
+  <canvas id="cam-puntas" class="cam-overlay"></canvas>
   <div class="cam-overlay">
     <div class="cam-marco"></div>
     <div class="cam-top">
       <button class="cam-cerrar" onclick="cerrarCamara()">✕</button>
-      <div class="cam-msg">Ubicá la hoja dentro del marco</div>
+      <div class="cam-msg">Hoja entera a la vista, talón abajo</div>
       <div style="width:40px"></div>
     </div>
     <div class="nivel" id="nivel">
@@ -214,8 +217,9 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
       <div class="nivel-punto" id="nivel-punto"></div>
     </div>
     <div class="cam-abajo">
-      <div class="cam-hint" id="cam-hint">Enderezá el teléfono sobre la hoja</div>
+      <div class="cam-hint" id="cam-hint">Buscando la hoja…</div>
       <button id="btn-capturar" onclick="capturarFoto()" aria-label="Sacar foto"></button>
+      <button id="cam-forzar" class="hide" onclick="capturarFoto(true)">¿No detecta la hoja? Sacar igual</button>
     </div>
   </div>
 </div>
@@ -356,7 +360,7 @@ function toggleEstimado() {
 }
 
 /* ---------- cámara guiada (estilo Sizit) ---------- */
-const CAM = { stream: null, nivelOK: false, sonado: false, sensor: false };
+const CAM = { stream: null, nivelOK: false, sensor: false, hojaOK: false, listo: false, timer: null, inicio: 0 };
 
 function beep(freq, dur) {
   try {
@@ -382,23 +386,21 @@ async function abrirCamara() {
       video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1920 } },
       audio: false,
     });
-    $("cam-video").srcObject = CAM.stream;
-    $("cam-modal").classList.remove("hide");
-    window.addEventListener("deviceorientation", nivelHandler);
-    // si en 1,5 s no llegó ningún dato del sensor, habilitar captura igual
-    CAM.sensor = false;
-    setTimeout(() => {
-      if (!CAM.sensor) {
-        CAM.nivelOK = true;
-        $("btn-capturar").classList.add("listo");
-        $("cam-hint").textContent = "Encuadrá la hoja y sacá la foto";
-        $("nivel").style.display = "none";
-      }
-    }, 1500);
   } catch (e) {
     // sin permiso o sin soporte: caer al selector de cámara nativo
     $("inp-cam-fallback").click();
+    return;
   }
+  $("cam-video").srcObject = CAM.stream;
+  $("cam-modal").classList.remove("hide");
+  Object.assign(CAM, { nivelOK: false, sensor: false, hojaOK: false, listo: false, inicio: Date.now() });
+  $("cam-forzar").classList.add("hide");
+  actualizarCam();
+  window.addEventListener("deviceorientation", nivelHandler);
+  // si en 1,5 s no llegó ningún dato del sensor, no se exige el nivel
+  setTimeout(() => { if (!CAM.sensor) { $("nivel").style.display = "none"; actualizarCam(); } }, 1500);
+  // analizar la imagen de la cámara ~4 veces por segundo
+  CAM.timer = setInterval(analizarCuadro, 250);
 }
 
 function nivelHandler(e) {
@@ -410,27 +412,88 @@ function nivelHandler(e) {
   const dy = Math.max(-24, Math.min(24, b * 1.6));
   punto.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
   const ok = Math.abs(b) < 10 && Math.abs(g) < 10;
-  if (ok !== CAM.nivelOK) {
-    CAM.nivelOK = ok;
-    punto.style.background = ok ? "#0F9D6B" : "#E5702A";
-    $("btn-capturar").classList.toggle("listo", ok);
-    $("cam-hint").textContent = ok ? "¡Perfecto! Sacá la foto" : "Enderezá el teléfono sobre la hoja";
-    if (ok) {
-      beep(880, 0.12);
-      if (navigator.vibrate) navigator.vibrate(60);
-    }
-  }
+  punto.style.background = ok ? "#0F9D6B" : "#E5702A";
+  if (ok !== CAM.nivelOK) { CAM.nivelOK = ok; actualizarCam(); }
 }
 
-function capturarFoto() {
+// toma un cuadro del video, busca la hoja y dibuja sus puntas sobre la pantalla
+function analizarCuadro() {
+  const v = $("cam-video");
+  if (!v.videoWidth) return;
+  const w = 160, h = Math.round(v.videoHeight / v.videoWidth * 160);
+  const c = analizarCuadro.c || (analizarCuadro.c = document.createElement("canvas"));
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(v, 0, 0, w, h);
+  const r = analizarHoja(ctx.getImageData(0, 0, w, h), w, h);
+  const ok = !!(r && r.ok);
+  if (ok !== CAM.hojaOK) { CAM.hojaOK = ok; actualizarCam(r); }
+  else if (!ok) actualizarCam(r);
+  dibujarPuntas(r, v, w, h);
+  // si en 12 s no logra detectar la hoja, ofrecer sacar igual
+  if (!ok && Date.now() - CAM.inicio > 12000) $("cam-forzar").classList.remove("hide");
+}
+
+function dibujarPuntas(r, v, w, h) {
+  const cv = $("cam-puntas"), box = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = box.width * dpr; cv.height = box.height * dpr;
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, box.width, box.height);
+  if (!r || !r.corners) return;
+  // el video se muestra recortado (object-fit: cover): convertir coordenadas
+  const esc = Math.max(box.width / v.videoWidth, box.height / v.videoHeight);
+  const ox = (box.width - v.videoWidth * esc) / 2, oy = (box.height - v.videoHeight * esc) / 2;
+  const f = v.videoWidth / w;
+  const P = (p) => ({ x: ox + p.x * f * esc, y: oy + p.y * f * esc });
+  const col = r.ok ? "#2CA850" : "#E5402A";
+  ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.beginPath();
+  r.corners.forEach((p, i) => { const q = P(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+  ctx.closePath(); ctx.stroke();
+  r.corners.forEach((p, i) => {
+    const q = P(p), malo = r.cortadas && r.cortadas[i];
+    ctx.beginPath(); ctx.arc(q.x, q.y, 11, 0, 7);
+    ctx.fillStyle = malo ? "#E5402A" : col; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+  });
+}
+
+// estado del botón y del cartel: verde solo con las 4 puntas a la vista y el teléfono derecho
+function actualizarCam(r) {
+  const nivel = CAM.nivelOK || !CAM.sensor;
+  const listo = CAM.hojaOK && nivel;
+  let msg;
+  if (!CAM.hojaOK) {
+    if (r && r.motivo === "cortada") msg = "Falta ver una punta de la hoja: alejá un poco el teléfono";
+    else if (r && r.motivo === "chica") msg = "Acercate un poco: la hoja se ve muy chica";
+    else msg = "Que se vean las 4 puntas de la hoja";
+  } else if (!nivel) msg = "Enderezá el teléfono sobre la hoja";
+  else msg = "¡Perfecto! Sacá la foto";
+  $("cam-hint").textContent = msg;
+  $("btn-capturar").classList.toggle("listo", listo);
+  if (listo && !CAM.listo) { beep(880, 0.12); if (navigator.vibrate) navigator.vibrate(60); }
+  CAM.listo = listo;
+}
+
+function capturarFoto(forzar) {
   const video = $("cam-video");
   if (!video.videoWidth) return;
-  if (CAM.sensor && !CAM.nivelOK) {
-    // aviso suave: dejar capturar igual, pero avisar
-    beep(220, 0.2);
-    if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
-    $("cam-hint").textContent = "Ojo: el teléfono está inclinado. Enderezalo para más precisión.";
-    if (!capturarFoto.avisado) { capturarFoto.avisado = true; return; }
+  if (forzar !== true) {
+    if (!CAM.hojaOK) {
+      // sin las 4 puntas no se saca: después no se pueden ubicar las cruces
+      beep(220, 0.2);
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+      $("cam-hint").textContent = "Todavía no veo las 4 puntas de la hoja";
+      return;
+    }
+    if (CAM.sensor && !CAM.nivelOK && !capturarFoto.avisado) {
+      // inclinado: avisar una vez, al segundo toque se saca igual
+      beep(220, 0.2);
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+      $("cam-hint").textContent = "Ojo: el teléfono está inclinado. Enderezalo para más precisión.";
+      capturarFoto.avisado = true;
+      return;
+    }
   }
   capturarFoto.avisado = false;
   const c = document.createElement("canvas");
@@ -449,10 +512,11 @@ function capturarFoto() {
 function cerrarCamara() {
   $("cam-modal").classList.add("hide");
   window.removeEventListener("deviceorientation", nivelHandler);
+  clearInterval(CAM.timer); CAM.timer = null;
   if (CAM.stream) { CAM.stream.getTracks().forEach((t) => t.stop()); CAM.stream = null; }
   $("nivel").style.display = "";
   $("btn-capturar").classList.remove("listo");
-  CAM.nivelOK = false;
+  CAM.nivelOK = CAM.hojaOK = CAM.listo = false;
 }
 
 /* ---------- homografía ---------- */
@@ -493,28 +557,65 @@ function invertH(H) {
 }
 
 /* ---------- detección hoja / pie ---------- */
-function detectSheet(data, w, h) {
-  const d = data.data;
+// Busca la hoja: la mancha clara más grande de la imagen.
+// Devuelve sus 4 puntas y si está completa (ninguna punta cortada por el borde de la foto).
+function analizarHoja(data, w, h) {
+  const d = data.data, n = w * h;
   let sum = 0, sum2 = 0;
-  const lum = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) {
+  const lum = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
     const L = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
     lum[i] = L; sum += L; sum2 += L * L;
   }
-  const mean = sum / (w * h);
-  const std = Math.sqrt(Math.max(0, sum2 / (w * h) - mean * mean));
-  // umbral alto: solo píxeles claramente blancos (la hoja) pasan, no el piso claro
+  const mean = sum / n, std = Math.sqrt(Math.max(0, sum2 / n - mean * mean));
+  // umbral alto: solo pasan píxeles claramente blancos (la hoja), no un piso claro
   const th = Math.min(240, Math.max(mean + std * 1.1, 190));
-  let tl, tr, br, bl, vtl = Infinity, vtr = -Infinity, vbr = -Infinity, vbl = Infinity;
+  // mancha clara conectada más grande
+  const lab = new Int32Array(n), pila = new Int32Array(n);
+  let mejor = 0, mejorTam = 0, id = 0;
+  for (let s0 = 0; s0 < n; s0++) {
+    if (lab[s0] || lum[s0] < th) continue;
+    id++; let tam = 0, top = 0; pila[top++] = s0; lab[s0] = id;
+    while (top) {
+      const q = pila[--top]; tam++;
+      const x = q % w, y = (q / w) | 0;
+      if (x > 0 && !lab[q - 1] && lum[q - 1] >= th) { lab[q - 1] = id; pila[top++] = q - 1; }
+      if (x < w - 1 && !lab[q + 1] && lum[q + 1] >= th) { lab[q + 1] = id; pila[top++] = q + 1; }
+      if (y > 0 && !lab[q - w] && lum[q - w] >= th) { lab[q - w] = id; pila[top++] = q - w; }
+      if (y < h - 1 && !lab[q + w] && lum[q + w] >= th) { lab[q + w] = id; pila[top++] = q + w; }
+    }
+    if (tam > mejorTam) { mejorTam = tam; mejor = id; }
+  }
+  if (!mejor || mejorTam < n * 0.02) return null;
+  // puntas = extremos de la mancha; también ver si la mancha toca el borde de la foto
+  let tl, tr, br, bl, vtl = Infinity, vtr = -Infinity, vbr = -Infinity, vbl = Infinity, enBorde = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (lum[y * w + x] < th) continue;
-    const s = x + y, df = x - y;
-    if (s < vtl) { vtl = s; tl = { x, y }; }
-    if (s > vbr) { vbr = s; br = { x, y }; }
+    if (lab[y * w + x] !== mejor) continue;
+    if (x <= 1 || y <= 1 || x >= w - 2 || y >= h - 2) enBorde++;
+    const s1 = x + y, df = x - y;
+    if (s1 < vtl) { vtl = s1; tl = { x, y }; }
+    if (s1 > vbr) { vbr = s1; br = { x, y }; }
     if (df > vtr) { vtr = df; tr = { x, y }; }
     if (df < vbl) { vbl = df; bl = { x, y }; }
   }
-  return (tl && tr && br && bl) ? [tl, tr, br, bl] : null;
+  const corners = [tl, tr, br, bl];
+  const mg = Math.max(2, Math.round(Math.min(w, h) * 0.025));
+  const cortadas = corners.map((p) => p.x < mg || p.y < mg || p.x > w - 1 - mg || p.y > h - 1 - mg);
+  const area = Math.abs((tr.x - tl.x) * (bl.y - tl.y) - (bl.x - tl.x) * (tr.y - tl.y));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const lados = [dist(tl, tr), dist(tr, br), dist(br, bl), dist(bl, tl)];
+  const largo = (lados[1] + lados[3]) / 2, ancho = (lados[0] + lados[2]) / 2;
+  const prop = Math.max(largo, ancho) / Math.max(1, Math.min(largo, ancho));
+  let motivo = null;
+  if (cortadas.some(Boolean) || enBorde > (w + h) * 0.04) motivo = "cortada";
+  else if (area < n * 0.06) motivo = "chica";
+  else if (prop < 1.1 || prop > 2.3 || Math.min(...lados) < 6) motivo = "forma";
+  return { corners, ok: !motivo, motivo, cortadas: motivo === "cortada" ? cortadas : null };
+}
+
+function detectSheet(data, w, h) {
+  const r = analizarHoja(data, w, h);
+  return r ? r.corners : null;
 }
 function detectFoot(ctx, imgW, imgH, Hinv) {
   const step = 0.2;
