@@ -268,11 +268,12 @@ const S = { paso: "inicio", edad: null, tipoPie: null, imgURL: null, medida: nul
 const PASOS = ["inicio", "datos", "foto", "ajuste", "resultado"];
 const $ = (id) => document.getElementById(id);
 
+const TALLE_MIN = 16, TALLE_MAX = 42; // rango de talles que vende MiniPasos
 function calcularTalle(pieCm, plus, ajuste) {
   const total = pieCm + plus + ajuste;
-  let talle = Math.round(total * 1.5);
-  const fueraRango = talle < 16 || talle > 42;
-  talle = Math.max(16, Math.min(42, talle));
+  // se muestra el talle real, aunque quede fuera de lo que vende la tienda (16 a 42)
+  const talle = Math.round(total * 1.5);
+  const fueraRango = talle < TALLE_MIN || talle > TALLE_MAX;
   return { talle, total, fueraRango };
 }
 
@@ -766,7 +767,11 @@ function mostrarResultado() {
   const { talle, total, fueraRango } = calcularTalle(S.medida, S.tipoPie.plus, ajusteHorma);
   $("lbl-talle").textContent = talle;
   $("warn-rango").classList.toggle("hide", !fueraRango);
-  if (fueraRango) $("warn-rango").textContent = "La medida quedó al límite de nuestro rango (16–42). Si podés, repetí la foto para confirmar.";
+  if (fueraRango) {
+    $("warn-rango").innerHTML = talle > TALLE_MAX
+      ? `<b>¡Pie grande!</b> En MiniPasos tenemos calzado del ${TALLE_MIN} al ${TALLE_MAX}, así que este talle no lo vas a encontrar en la tienda. Si estabas midiendo a un chico, revisá que las cruces estén bien puestas.`
+      : `<b>¡Pie muy chiquito!</b> En MiniPasos tenemos calzado desde el talle ${TALLE_MIN}. Si estabas midiendo a un bebé, revisá que las cruces estén bien puestas o consultanos por WhatsApp.`;
+  }
   let det = `Pie medido: <strong>${S.medida.toFixed(1).replace(".", ",")} cm</strong><br>`;
   det += `Plus por pie ${S.tipoPie.label.toLowerCase()}: <strong>+${S.tipoPie.plus.toFixed(1).replace(".", ",")} cm</strong><br>`;
   if (ajusteHorma !== 0) det += `Ajuste por horma ${horma}: <strong>${ajusteHorma > 0 ? "+" : ""}${ajusteHorma.toFixed(1).replace(".", ",")} cm</strong><br>`;
@@ -774,7 +779,7 @@ function mostrarResultado() {
   $("box-detalle").innerHTML = det;
   const btn = $("btn-volver");
   if (returnUrl) {
-    btn.textContent = `Volver a la tienda con mi talle ${talle}`;
+    btn.textContent = fueraRango ? "Volver a la tienda" : `Volver a la tienda con mi talle ${talle}`;
     btn.onclick = () => location.href = returnUrl;
     btn.classList.remove("hide");
   }
