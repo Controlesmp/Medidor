@@ -10,7 +10,7 @@ Pensada para la tienda online de **MiniPasos** (Tienda Nube) y para atención po
 
 ## ✨ Funcionalidades
 
-- **Foto de costado**: el pie va en el medio de una hoja A4 y se saca una foto a 45° desde el lado del dedo gordo, con la cámara del celular.
+- **Foto de costado**: el pie va en el medio de una hoja A4 y se saca una foto a 45° desde el lado del dedo gordo, con una cámara que guía la distancia (marco, avisos y bip).
 - **3 puntas + 1 estimada**: se marcan las 2 puntas de la hoja más cercanas y la de atrás del lado de los dedos; la que tapa la pierna se calcula sola (usando la distancia focal que guarda la foto, o la típica de un celular). Si se ve, se puede ajustar y la medida usa las 4.
 - **Ajuste a pantalla completa** con cruces y lupa de precisión.
 - **Medición con lápiz y regla**: placa de 4 pasos (contorno con el lápiz a 45°) y carga de los cm.
@@ -78,7 +78,7 @@ Precisión esperada (simulación): ±0,3 cm con las 4 puntas; ±0,5 cm aprox. co
 
 - HTML + CSS + JavaScript puro, en un solo archivo (`index.html`).
 - Sin dependencias ni build.
-- Cámara del celular (`<input capture>`) y lectura de la distancia focal desde el EXIF de la foto.
+- Cámara con guía (`getUserMedia`): marco, detección en vivo de la hoja para avisar si está lejos o cerca, chequeo del ángulo con el sensor y bip cuando está lista. Alternativa: cámara nativa o galería (con lectura de la distancia focal del EXIF).
 - Corrección de perspectiva por homografía; estimación de la 4ª punta resolviendo la pose de la cámara.
 - Hosting: GitHub Pages.
 

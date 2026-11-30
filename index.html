@@ -90,10 +90,24 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
 .aj-lienzo canvas{width:auto;border-radius:0}
 .aj-abajo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:#12301C}
 .aj-lbl{font-size:12px;color:#BFD6C4;margin-bottom:2px}
+/* cámara con guía */
+#cam-modal{position:fixed;inset:0;background:#000;z-index:50}
+#cam-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#cam-capa{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:0}
+.cam-top{position:absolute;top:0;left:0;right:0;padding:12px 14px;display:flex;align-items:center;gap:8px;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+.cam-msg{flex:1;text-align:center;font-family:'Baloo 2',sans-serif;font-weight:700;font-size:16px;color:#fff}
+.cam-cerrar{background:rgba(255,255,255,.2);border:none;color:#fff;font-size:20px;width:40px;height:40px;border-radius:50%;cursor:pointer;flex:none}
+.cam-abajo{position:absolute;bottom:0;left:0;right:0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.cam-hint{font-family:'Nunito',sans-serif;font-size:14.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:7px 14px;border-radius:12px;text-align:center;max-width:92%}
+#btn-capturar{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#7E8A83;cursor:pointer;transition:background .2s,transform .1s}
+#btn-capturar.listo{background:#2CA850;box-shadow:0 0 0 6px rgba(44,168,80,.35)}
+#btn-capturar:active{transform:scale(.93)}
+#cam-forzar{background:none;border:none;color:#fff;text-decoration:underline;font-family:'Nunito',sans-serif;font-size:13px;cursor:pointer;opacity:.85}
 @media (prefers-reduced-motion:reduce){.btn,.chip,.opcion{transition:none}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" id="defs-globales"></svg>
 <div class="wrap">
   <header>
     <img src="img/logo.png" alt="MiniPasos — Shoes &amp; Clothes" class="logo-img">
@@ -169,9 +183,11 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
       <li>Ponete <b>del lado del dedo gordo</b>, agachado o sentado, a unos 50 cm.</li>
       <li>Con el celular <b>inclinado a 45°</b>: ni desde arriba ni al ras del piso.</li>
       <li>Que se vean <b>las 2 puntas de la hoja más cercanas a vos</b> y <b>la de atrás del lado de los dedos</b>. La que queda detrás de la pierna la calculamos nosotros.</li>
+      <li>La cámara te guía: cuando la hoja queda en el marco a la distancia justa, <b>suena un bip y el botón se pone verde</b>.</li>
     </ol>
-    <label class="btn btn-primary" style="margin-bottom:8px">
-      📷 Entendido, abrir la cámara
+    <button class="btn btn-primary" style="margin-bottom:8px" onclick="abrirCamara()">📷 Entendido, abrir la cámara</button>
+    <label class="btn btn-primary hide" id="btn-cam-nativa" style="margin-bottom:8px">
+      📷 Usar la cámara del celular
       <input type="file" accept="image/*" capture="environment" class="hide" onchange="cargarFoto(this)">
     </label>
     <label class="btn btn-gris">
@@ -224,6 +240,22 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
     <button class="btn btn-yellow hide" id="btn-volver" style="margin-bottom:10px"></button>
     <button class="btn btn-gris" style="font-size:15px;padding:12px 0" onclick="otraMedicion()">Medir otro pie</button>
   </section>
+</div>
+
+<!-- CÁMARA CON GUÍA -->
+<div id="cam-modal" class="hide">
+  <video id="cam-video" autoplay playsinline muted></video>
+  <canvas id="cam-capa"></canvas>
+  <div class="cam-top">
+    <button class="cam-cerrar" onclick="cerrarCamara()" aria-label="Cerrar la cámara">✕</button>
+    <div class="cam-msg">Ubicá la hoja dentro del marco</div>
+    <div style="width:40px;flex:none"></div>
+  </div>
+  <div class="cam-abajo">
+    <div class="cam-hint" id="cam-hint">Buscando la hoja…</div>
+    <button id="btn-capturar" onclick="capturarFoto()" aria-label="Sacar la foto"></button>
+    <button id="cam-forzar" class="hide" onclick="capturarFoto(true)">¿No detecta la hoja? Sacar igual</button>
+  </div>
 </div>
 
 <!-- AJUSTE A PANTALLA COMPLETA -->
@@ -457,6 +489,145 @@ function leerFocal35(buf) {
   return null;
 }
 
+/* ---------- cámara con guía ---------- */
+const CAM = { stream: null, timer: null, listo: false, okSeguidos: 0, inicio: 0, sensor: false, beta: null };
+// marco guía (proporción del cuadro): la hoja vista de costado a 45° y unos 50 cm
+const GUIA = { cerca: { y: 0.66, x0: 0.12, x1: 0.88 }, lejos: { y: 0.42, x0: 0.27, x1: 0.73 } };
+
+function beep(freq, dur) {
+  try {
+    const ac = beep.ctx; if (!ac) return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = freq; o.type = "sine";
+    g.gain.setValueAtTime(0.2, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + dur);
+  } catch (e) {}
+}
+function orientacion(e) { if (e.beta == null) return; CAM.sensor = true; CAM.beta = e.beta; }
+
+async function abrirCamara() {
+  $("err-foto").classList.add("hide");
+  // el sonido y el sensor de inclinación se habilitan con el toque del usuario
+  try { beep.ctx = beep.ctx || new (window.AudioContext || window.webkitAudioContext)(); beep.ctx.resume && beep.ctx.resume(); } catch (e) {}
+  try {
+    if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission().catch(() => {});
+  } catch (e) {}
+  try {
+    CAM.stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false,
+    });
+  } catch (e) {
+    $("err-foto").textContent = "No pudimos abrir la cámara desde acá. Usá la cámara del celular con el botón de arriba.";
+    $("err-foto").classList.remove("hide");
+    $("btn-cam-nativa").classList.remove("hide");
+    return;
+  }
+  $("cam-video").srcObject = CAM.stream;
+  $("cam-modal").classList.remove("hide");
+  document.body.style.overflow = "hidden";
+  Object.assign(CAM, { listo: false, okSeguidos: 0, inicio: Date.now(), sensor: false, beta: null });
+  $("cam-forzar").classList.add("hide");
+  $("btn-capturar").classList.remove("listo");
+  $("cam-hint").textContent = "Buscando la hoja…";
+  window.addEventListener("deviceorientation", orientacion);
+  CAM.timer = setInterval(analizarCuadro, 250);
+}
+
+// decide si la hoja está bien encuadrada: las 2 puntas de adelante a la vista y a buena distancia
+function evaluarEncuadre(r, w, h) {
+  if (!r || r.area < 0.03) return { ok: false, tipo: "nada", msg: "No veo la hoja: ubicala dentro del marco, con buena luz" };
+  const [, , br, bl] = r.corners, mg = Math.max(2, Math.round(w * 0.03));
+  const cortada = [bl, br].some((p) => p.x < mg || p.x > w - 1 - mg || p.y > h - 1 - mg);
+  const ancho = (br.x - bl.x) / w;
+  if (cortada || ancho > 0.95) return { ok: false, tipo: "cerca", msg: "Muy cerca: alejate un poco, tienen que verse las 2 puntas de adelante" };
+  if (ancho < 0.55) return { ok: false, tipo: "lejos", msg: "Muy lejos: acercate hasta que la hoja llene el marco" };
+  if (CAM.sensor && CAM.beta != null) {
+    const b = Math.abs(CAM.beta);
+    if (b < 22) return { ok: false, tipo: "angulo", msg: "Estás muy desde arriba: bajá el celular y ponete más al costado" };
+    if (b > 70) return { ok: false, tipo: "angulo", msg: "Muy al ras del piso: inclinalo más hacia la hoja" };
+  }
+  return { ok: true };
+}
+
+function analizarCuadro() {
+  const v = $("cam-video");
+  if (!v.videoWidth) return;
+  const w = 160, h = Math.round(v.videoHeight / v.videoWidth * 160);
+  const c = analizarCuadro.c || (analizarCuadro.c = document.createElement("canvas"));
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(v, 0, 0, w, h);
+  const r = analizarHoja(ctx.getImageData(0, 0, w, h), w, h);
+  const est = evaluarEncuadre(r, w, h);
+  CAM.okSeguidos = est.ok ? CAM.okSeguidos + 1 : 0;
+  const listo = CAM.okSeguidos >= 2;   // dos cuadros seguidos bien, para que no parpadee
+  if (listo && !CAM.listo) { beep(880, 0.15); setTimeout(() => beep(1320, 0.12), 140); if (navigator.vibrate) navigator.vibrate(60); }
+  CAM.listo = listo;
+  $("btn-capturar").classList.toggle("listo", listo);
+  $("cam-hint").textContent = listo ? "¡Distancia justa! Sacá la foto" : est.msg;
+  dibujarCapa(r, est, listo, w, v);
+  if (!listo && Date.now() - CAM.inicio > 10000) $("cam-forzar").classList.remove("hide");
+}
+
+// dibuja el marco guía y la hoja detectada sobre el video
+function dibujarCapa(r, est, listo, w, v) {
+  const cv = $("cam-capa"), box = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(box.width * dpr)) { cv.width = Math.round(box.width * dpr); cv.height = Math.round(box.height * dpr); }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, box.width, box.height);
+  // el video se ve entero (object-fit: contain): ubicar el cuadro en pantalla
+  const esc = Math.min(box.width / v.videoWidth, box.height / v.videoHeight);
+  const vw = v.videoWidth * esc, vh = v.videoHeight * esc, ox = (box.width - vw) / 2, oy = (box.height - vh) / 2;
+  const N = (x, y) => ({ x: ox + x * vw, y: oy + y * vh });
+  const g = [N(GUIA.cerca.x0, GUIA.cerca.y), N(GUIA.cerca.x1, GUIA.cerca.y), N(GUIA.lejos.x1, GUIA.lejos.y), N(GUIA.lejos.x0, GUIA.lejos.y)];
+  ctx.setLineDash([10, 8]); ctx.lineWidth = 3; ctx.strokeStyle = listo ? "rgba(44,168,80,.9)" : "rgba(255,255,255,.85)";
+  ctx.beginPath(); g.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = "bold 14px Nunito,sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,.9)";
+  ctx.fillText("la hoja acá", (g[0].x + g[1].x) / 2, g[0].y + 22);
+  if (!r) return;
+  const col = listo ? "#2CA850" : est.tipo === "cerca" ? "#E5402A" : "#F2E422";
+  const [tl, tr, br, bl] = r.corners.map((p) => N(p.x / w, p.y / (w * v.videoHeight / v.videoWidth)));
+  ctx.lineWidth = 3; ctx.strokeStyle = col;
+  ctx.beginPath(); [bl, br, tr, tl].forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.stroke();
+  for (const p of [bl, br]) {
+    ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 7); ctx.fillStyle = col; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+  }
+}
+
+function capturarFoto(forzar) {
+  const v = $("cam-video");
+  if (!v.videoWidth) return;
+  if (!CAM.listo && forzar !== true) {
+    beep(220, 0.2); if (navigator.vibrate) navigator.vibrate([70, 50, 70]);
+    return;
+  }
+  const c = document.createElement("canvas");
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  beep(1500, 0.08);
+  c.toBlob((blob) => {
+    if (!blob) return;
+    S.imgURL = URL.createObjectURL(blob);
+    S.focal35 = null;   // el video no trae la distancia focal: se usa la típica
+    cerrarCamara();
+    ir("ajuste");
+  }, "image/jpeg", 0.95);
+}
+
+function cerrarCamara() {
+  $("cam-modal").classList.add("hide");
+  document.body.style.overflow = "";
+  window.removeEventListener("deviceorientation", orientacion);
+  clearInterval(CAM.timer); CAM.timer = null;
+  if (CAM.stream) { CAM.stream.getTracks().forEach((t) => t.stop()); CAM.stream = null; }
+  CAM.listo = false;
+}
+
 /* ---------- homografía ---------- */
 function solveHomography(src, dst) {
   const A = [];
@@ -498,7 +669,8 @@ function invertH(H) {
 // distancia focal en píxeles: la de la foto si la trae, si no la típica de un celular (26 mm equivalentes)
 function focalPx(img) {
   const f35 = S.focal35 || 26;
-  return f35 * Math.hypot(img.width, img.height) / 43.27;
+  // 36 mm de ancho de un sensor "full frame" 3:2 ≈ lado largo de un sensor 4:3 (34,6 mm equivalentes)
+  return f35 * Math.max(img.width, img.height) / 34.6;
 }
 function esConvexo(P) {
   let signo = 0;
@@ -621,23 +793,28 @@ function detectarPie(img, Hpi) {
     const p = applyH(Hpi, x, y), xi = Math.round(p.x * k), yi = Math.round(p.y * k);
     if (xi < 0 || yi < 0 || xi >= W || yi >= Hh) continue;
     const i = (yi * W + xi) * 4, L = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-    pts.push({ x, y, L }); lums.push(L);
+    const croma = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+    pts.push({ x, y, L, croma }); lums.push(L);
   }
   if (pts.length < 200) return null;
   lums.sort((a, b) => a - b);
-  const th = lums[Math.floor(lums.length / 2)] * 0.62;
-  const osc = pts.filter((p) => p.L < th);
+  const blanco = lums[Math.floor(lums.length * 0.75)];   // el papel es lo más claro y sin color
+  // pie/pierna: bastante más oscuro que el papel, o con color de piel (el papel es gris/blanco)
+  const osc = pts.filter((p) => p.L < blanco * 0.8 || p.croma > 40);
   const pie = osc.filter((p) => p.y > 3 && p.y < 13);   // franja donde apoya el pie
   if (pie.length < 30) return null;
   let min = pie[0], max = pie[0];
   for (const p of pie) { if (p.x < min.x) min = p; if (p.x > max.x) max = p; }
-  // la pierna se proyecta hacia el fondo de la hoja, del lado del talón
-  const fondo = osc.filter((p) => p.y >= 13);
-  let talonIzq = true;
-  if (fondo.length > 15) {
-    const mx = fondo.reduce((s, p) => s + p.x, 0) / fondo.length;
-    talonIzq = Math.abs(mx - min.x) <= Math.abs(mx - max.x);
+  // del lado del talón, la pierna y el tobillo tapan la hoja hasta mucho más al fondo que los dedos
+  const fondoPorCol = new Map();
+  for (const p of osc) {
+    const col = Math.round(p.x);
+    if (col >= min.x - 1 && col <= max.x + 1) fondoPorCol.set(col, Math.max(fondoPorCol.get(col) || 0, p.y));
   }
+  const medio = (min.x + max.x) / 2;
+  let izq = 0, der = 0;
+  for (const [col, y] of fondoPorCol) { if (col < medio) izq += y * y; else der += y * y; }
+  const talonIzq = izq >= der;
   const ht = talonIzq ? min : max, tt = talonIzq ? max : min;
   return { heel: applyH(Hpi, ht.x, ht.y), toe: applyH(Hpi, tt.x, tt.y) };
 }
@@ -942,22 +1119,124 @@ function mostrarResultado() {
 function otraMedicion() { S.imgURL = null; S.medida = null; ir("metodo"); }
 
 /* ---------- ilustraciones ---------- */
-const PIEL = "#F2C29C", PIEL_OSC = "#DDA47E", JEAN = "#5B7FB5";
-// pantalla del celular con la hoja en perspectiva y el pie de costado (dedos a la derecha)
+const PIEL = "#F2C29C", PIEL_OSC = "#D9996F", JEAN = "#5B7FB5";
+// degradados compartidos: van en un <svg> global, siempre presente en la página
+const DEFS = `<defs>
+  <linearGradient id="gPielLat" x1="0" x2="1"><stop offset="0" stop-color="#E3A983"/><stop offset=".45" stop-color="#F5CBA7"/><stop offset="1" stop-color="#EDB894"/></linearGradient>
+  <linearGradient id="gPielArr" x1="0" x2="1"><stop offset="0" stop-color="#EDB792"/><stop offset=".5" stop-color="#F7D1AF"/><stop offset="1" stop-color="#EAB38D"/></linearGradient>
+  <radialGradient id="gHuella" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#F8D3B2"/><stop offset="1" stop-color="#E8AE88"/></radialGradient>
+  <linearGradient id="gJean" x1="0" x2="1"><stop offset="0" stop-color="#4E70A6"/><stop offset=".5" stop-color="#6A8EC4"/><stop offset="1" stop-color="#4C6DA2"/></linearGradient>
+  <linearGradient id="gRemera" x1="0" x2="1"><stop offset="0" stop-color="#1B9645"/><stop offset="1" stop-color="#12702F"/></linearGradient>
+  <linearGradient id="gPiso" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B98B5E"/><stop offset="1" stop-color="#D2A77A"/></linearGradient>
+</defs>`;
+
+// pie izquierdo visto desde arriba (dedos arriba, dedo gordo a la derecha), caja 100×220
+const PIE_ARRIBA = "M50 216 C37 216 29 206 28 190 C27 172 30 156 29 138 C28 118 24 102 24 86 C24 72 28 63 36 59 C46 54 60 50 70 50 C78 51 82 60 81 74 C80 92 72 108 68 128 C65 145 71 161 71 180 C71 203 63 216 50 216 Z";
+const DEDOS_ARRIBA = [[71, 33, 10.5, 14, -8], [55, 27, 6.6, 9.2, -4], [44, 30, 6, 8.4, 2], [35, 37, 5.4, 7.4, 8], [28, 47, 4.8, 6.4, 16]];
+function pieArriba(relleno = "url(#gHuella)", trazo = "#D39470", ancho = 2) {
+  let s = `<path d="${PIE_ARRIBA}" fill="${relleno}" stroke="${trazo}" stroke-width="${ancho}"/>`;
+  for (const [x, y, rx, ry, a] of DEDOS_ARRIBA)
+    s += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${a} ${x} ${y})" fill="${relleno}" stroke="${trazo}" stroke-width="${ancho}"/>`;
+  if (relleno !== "none") s += `<ellipse cx="72" cy="27" rx="5.5" ry="4.5" fill="#FBE3D2" opacity=".9"/>`;
+  return s;
+}
+
+// pierna y pie de un chico, de costado desde el lado del dedo gordo (dedos a la derecha). Suela en y=196.
+function pieCostado() {
+  return `
+  <ellipse cx="116" cy="197" rx="60" ry="5" fill="rgba(0,0,0,.16)"/>
+  <path d="M63 0 C57 28 54 58 59 86 C63 108 69 124 69 142 C69 156 60 166 59 179 C58 190 63 196 72 196
+           C82 196 88 191 99 190 C111 189 118 195 130 196 L159 196 C167 196 172 194 172 189 C172 184 168 182 161 181
+           C149 179 136 175 124 169 C113 163 106 156 104 145 C101 120 104 62 102 0 Z" fill="url(#gPielLat)"/>
+  <path d="M69 142 C69 156 61 166 60 178" stroke="#CC8E68" stroke-width="1.6" fill="none" opacity=".55"/>
+  <ellipse cx="89" cy="158" rx="8" ry="6.5" fill="#F9D9BF" opacity=".75"/>
+  <path d="M110 189 C118 186 126 187 132 191" stroke="#C98A63" stroke-width="1.5" fill="none" opacity=".55"/>
+  <path d="M150 182 C152 186 152 191 150 195 M141 180 C143 185 143 191 141 195" stroke="#CC8E68" stroke-width="1.2" fill="none" opacity=".55"/>
+  <path d="M161 182 C166 182 170 184 170 188 C166 188 162 186 161 182 Z" fill="#FBE5D6"/>
+  <path d="M54 0 H112 V40 C112 46 108 48 102 47 L64 47 C58 48 54 46 54 40 Z" fill="url(#gJean)"/>
+  <path d="M54 38 H112" stroke="#3E5C8E" stroke-width="2"/>`;
+}
+
+// pierna de un chico vista desde atrás (talón abajo). Piso en y=168
+function piernaAtras() {
+  return `
+  <ellipse cx="85" cy="169" rx="26" ry="3.5" fill="rgba(0,0,0,.15)"/>
+  <path d="M71 0 C66 34 62 64 67 92 C70 112 77 128 77 144 C77 152 72 157 72 163 C72 167 75 169 79 169 L91 169
+           C95 169 98 167 98 163 C98 157 93 152 93 144 C93 128 101 112 103 92 C107 64 103 34 99 0 Z" fill="url(#gPielArr)"/>
+  <path d="M85 112 C84 128 85 140 85 150" stroke="#CF9470" stroke-width="1.6" fill="none" opacity=".6"/>
+  <path d="M60 0 H110 V36 C110 42 106 44 100 43 L70 43 C64 44 60 42 60 36 Z" fill="url(#gJean)"/>`;
+}
+
+// adulto en cuclillas, de perfil mirando a la izquierda, con el celular en las dos manos
+function adulto() {
+  return `
+  <ellipse cx="232" cy="170" rx="34" ry="4" fill="rgba(0,0,0,.15)"/>
+  <!-- pierna de atrás -->
+  <path d="M246 118 C232 116 214 116 204 122 C197 127 199 136 206 139 C214 143 222 152 224 164 L236 164 C236 150 230 138 238 132 C246 128 252 124 246 118 Z" fill="#2B3F33"/>
+  <!-- pierna de adelante -->
+  <path d="M258 122 C244 120 224 121 213 128 C205 133 207 143 214 146 C222 150 228 157 229 166 L242 166 C243 154 238 142 246 137 C256 132 266 128 258 122 Z" fill="#3B5546"/>
+  <path d="M222 162 C216 162 211 165 211 169 C211 172 214 173 220 173 L246 173 C249 173 250 170 248 166 C246 162 240 161 234 162 Z" fill="#1F2A24"/>
+  <!-- torso -->
+  <path d="M231 80 C240 72 256 74 262 86 C268 100 268 116 262 130 L236 130 C230 118 224 102 226 90 C227 86 228 83 231 80 Z" fill="url(#gRemera)"/>
+  <!-- cuello y cabeza -->
+  <path d="M233 70 L241 70 L242 81 L233 82 Z" fill="#E7B48F"/>
+  <ellipse cx="236" cy="58" rx="12.5" ry="14" fill="#F0C29E"/>
+  <path d="M224 54 C224 42 234 37 244 40 C251 43 253 50 251 58 C249 54 246 52 242 53 C238 50 231 50 224 54 Z" fill="#4A3324"/>
+  <ellipse cx="245" cy="60" rx="2.6" ry="3.6" fill="#E2A783"/>
+  <circle cx="227.5" cy="57" r="1.3" fill="#3A2A20"/>
+  <!-- brazo -->
+  <path d="M238 86 C230 92 220 98 210 102" stroke="url(#gRemera)" stroke-width="13" stroke-linecap="round" fill="none"/>
+  <path d="M212 102 C204 104 196 102 190 96" stroke="#EDBB97" stroke-width="9.5" stroke-linecap="round" fill="none"/>
+  <!-- celular -->
+  <g transform="translate(183 90) rotate(45)">
+    <rect x="-16" y="-5" width="32" height="10" rx="2.5" fill="#1C2B22"/>
+    <rect x="-14" y="-3.6" width="28" height="7.2" rx="1.5" fill="#2E4A3A"/>
+  </g>
+  <ellipse cx="188" cy="95" rx="5.5" ry="4.5" fill="#EDBB97"/>`;
+}
+
+function planoSVG() {
+  const txt = (x, y, t, extra = "") => `<text x="${x}" y="${y}" font-size="12" font-weight="700" fill="#4E6355" font-family="Nunito,sans-serif" ${extra}>${t}</text>`;
+  return `
+  <rect x="0" y="0" width="320" height="236" rx="14" fill="#EFE5D3"/>
+  <rect x="104" y="18" width="180" height="127" rx="2" fill="#fff" stroke="#CFC6B6" stroke-width="1.5"/>
+  ${txt(194, 34, "hoja A4", 'text-anchor="middle" fill="#9AA59E" font-size="11"')}
+  <g transform="translate(192 82) rotate(90) scale(.52) translate(-52 -133)">${pieArriba()}</g>
+  <g transform="translate(50 112) rotate(90) scale(-.44 .44) translate(-52 -133)" opacity=".55">${pieArriba()}</g>
+  ${txt(50, 162, "otro pie,", 'text-anchor="middle"')}${txt(50, 176, "un paso atrás", 'text-anchor="middle"')}
+  <path d="M194 196 L194 126" stroke="#0E5A27" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M194 117 l-7 11 h14 z" fill="#0E5A27"/>
+  ${txt(202, 170, "≈ 50 cm")}
+  <rect x="176" y="198" width="36" height="20" rx="4" fill="#1C2B22"/>
+  <circle cx="206" cy="208" r="3" fill="#4E6355"/>
+  <text x="222" y="213" font-size="13" font-weight="800" fill="#17853B" font-family="Nunito,sans-serif">vos acá</text>
+  <text x="238" y="125" font-size="11" font-weight="700" fill="#E5702A" font-family="Nunito,sans-serif">dedo gordo</text>
+  <path d="M236 121 l-12 -6" stroke="#E5702A" stroke-width="1.5"/>`;
+}
+
+function posturaSVG() {
+  return `
+  <rect x="0" y="168" width="300" height="32" fill="#E8DCC6"/>
+  <rect x="26" y="167" width="118" height="5" fill="#FFFFFF" stroke="#D9D9D9"/>
+  ${piernaAtras()}
+  ${adulto()}
+  <path d="M178 96 L106 160" stroke="#0E5A27" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M100 166 l2 -12 l9 8 z" fill="#0E5A27"/>
+  <path d="M146 168 A40 40 0 0 0 134.3 139.7" stroke="#E5702A" stroke-width="2.5" fill="none"/>
+  <text x="150" y="158" font-size="15" font-weight="800" fill="#E5702A" font-family="Nunito,sans-serif">45°</text>`;
+}
+
 function escenaSVG(modo) {
   const A = { x: 26, y: 240 }, B = { x: 194, y: 240 }, C = { x: 168, y: 150 }, D = { x: 76, y: 150 };
-  const talon = { x: 67, y: 195 }, punta = { x: 167, y: 194 };
+  const talon = { x: 64, y: 195 }, punta = { x: 171, y: 193 };
   let s = `<defs><clipPath id="pant-${modo}"><rect x="12" y="14" width="196" height="272" rx="16"/></clipPath></defs>
   <rect x="3" y="3" width="214" height="294" rx="26" fill="#1C2B22"/>
   <g clip-path="url(#pant-${modo})">
-    <rect x="12" y="14" width="196" height="272" fill="#C99E73"/>
-    <path d="M12 70 L208 64 M12 120 L208 112 M12 178 L208 168 M12 246 L208 236" stroke="#B58A5E" stroke-width="3"/>
-    <polygon points="${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y} ${D.x},${D.y}" fill="#FFFFFF" stroke="#EDEDED" stroke-width="1.5"/>
-    <ellipse cx="118" cy="197" rx="56" ry="5" fill="rgba(0,0,0,.13)"/>
-    <path d="M67 0 L105 0 L101 163 C114 168 128 173 142 178 C154 182 163 184 167 189 C169 194 165 196 159 196 L80 196 C67 196 60 188 62 178 C63 172 67 168 69 162 Z" fill="${PIEL}"/>
-    <path d="M101 163 C114 168 128 173 142 178" stroke="${PIEL_OSC}" stroke-width="1.5" fill="none"/>
-    <ellipse cx="162" cy="189" rx="4" ry="2.4" fill="#F9DCC8"/>
-    <rect x="56" y="0" width="58" height="46" rx="6" fill="${JEAN}"/>
+    <rect x="12" y="14" width="196" height="272" fill="url(#gPiso)"/>
+    <path d="M12 72 L208 66 M12 122 L208 114 M12 180 L208 170 M12 248 L208 238" stroke="#A97D52" stroke-width="2.5" opacity=".7"/>
+    <path d="M70 72 L66 122 M150 66 L154 114 M40 122 L34 180 M120 116 L122 172 M90 176 L86 244 M180 170 L186 238" stroke="#A97D52" stroke-width="1.5" opacity=".5"/>
+    <polygon points="${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y} ${D.x},${D.y}" fill="#FCFCFA" stroke="#E4E4E0" stroke-width="1.5"/>
+    ${pieCostado()}
   </g>`;
   if (modo === "ver") {
     const ok = (p) => `<circle cx="${p.x}" cy="${p.y}" r="9" fill="#2CA850" stroke="#fff" stroke-width="2.5"/><path d="M${p.x - 4} ${p.y} l3 3 l5 -6" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -975,63 +1254,20 @@ function escenaSVG(modo) {
   }
   return s;
 }
-// huella del pie vista desde arriba (dedos hacia arriba, dedo gordo a la derecha)
-const PIE_FORMA = "M50 70 C42 70 40 61 41 52 C42 44 39 37 41 29 C43 22 48 20 53 21 C59 22 61 28 60 36 C59 44 62 51 61 59 C60 67 56 70 50 70 Z";
-const PIE_DEDOS = [[55.5, 14.5, 3.8], [48.5, 13.2, 2.6], [44, 14.8, 2.3], [40.6, 17.8, 2], [38.4, 21.6, 1.7]];
-const huella = (fill, stroke) => `<path d="${PIE_FORMA}" fill="${fill}" stroke="${stroke || "none"}" stroke-width="1.3"/>` +
-  PIE_DEDOS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke || "none"}" stroke-width="1.3"/>`).join("");
-// plano visto desde arriba: hoja, pie a medir (dedos a la derecha), otro pie atrás y el adulto del lado del dedo gordo
-function planoSVG() {
-  const txt = (x, y, t, extra = "") => `<text x="${x}" y="${y}" font-size="12" font-weight="700" fill="#4E6355" font-family="Nunito,sans-serif" ${extra}>${t}</text>`;
-  return `
-  <rect x="0" y="0" width="320" height="236" rx="14" fill="#EFE5D3"/>
-  <rect x="104" y="18" width="180" height="127" rx="2" fill="#fff" stroke="#CFC6B6" stroke-width="1.5"/>
-  ${txt(194, 34, "hoja A4", 'text-anchor="middle" fill="#9AA59E" font-size="11"')}
-  <g transform="translate(194 80) rotate(90) scale(1.75) translate(-50 -42)">${huella(PIEL)}</g>
-  <g transform="translate(52 114) rotate(90) scale(-1.4 1.4) translate(-50 -42)" opacity=".5">${huella(PIEL)}</g>
-  ${txt(52, 160, "otro pie,", 'text-anchor="middle"')}${txt(52, 174, "un paso atrás", 'text-anchor="middle"')}
-  <path d="M194 196 L194 124" stroke="#0E5A27" stroke-width="2" stroke-dasharray="5 4"/>
-  <path d="M194 116 l-7 11 h14 z" fill="#0E5A27"/>
-  ${txt(202, 170, "≈ 50 cm")}
-  <rect x="176" y="198" width="36" height="20" rx="4" fill="#1C2B22"/>
-  <circle cx="206" cy="208" r="3" fill="#4E6355"/>
-  <text x="222" y="213" font-size="13" font-weight="800" fill="#17853B" font-family="Nunito,sans-serif">vos acá</text>
-  <text x="234" y="105" font-size="11" font-weight="700" fill="#E5702A" font-family="Nunito,sans-serif">dedo gordo</text>
-  <path d="M232 102 l-12 -2" stroke="#E5702A" stroke-width="1.5"/>`;
-}
-// postura vista desde atrás del chico: adulto agachado al costado, celular a 45° apuntando al pie
-function posturaSVG() {
-  return `
-  <rect x="0" y="168" width="300" height="32" fill="#E8DCC6"/>
-  <rect x="22" y="167" width="120" height="5" fill="#FFFFFF" stroke="#D9D9D9"/>
-  <path d="M70 18 L94 18 L96 148 C101 156 100 168 90 168 L74 168 C65 168 63 157 68 148 Z" fill="${PIEL}"/>
-  <rect x="60" y="4" width="46" height="40" rx="6" fill="${JEAN}"/>
-  <path d="M256 124 L232 148 L258 168" stroke="#30473A" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M248 122 L220 140 L240 168" stroke="#3C5848" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M244 76 Q232 98 236 126 L264 126 Q268 98 258 76 Q250 70 244 76 Z" fill="#17853B"/>
-  <path d="M244 84 L214 98 L186 92" stroke="${PIEL}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M244 84 L226 92" stroke="#17853B" stroke-width="11" stroke-linecap="round"/>
-  <circle cx="250" cy="58" r="15" fill="${PIEL}"/>
-  <path d="M265 56 Q264 40 248 41 Q234 43 235 56 Q242 48 252 50 Q260 51 265 56 Z" fill="#5A3E2B"/>
-  <g transform="translate(180 88) rotate(45)"><rect x="-14" y="-4" width="28" height="8" rx="2" fill="#1C2B22"/></g>
-  <path d="M174 94 L106 162" stroke="#0E5A27" stroke-width="2" stroke-dasharray="5 4"/>
-  <path d="M100 168 l3 -12 l9 9 z" fill="#0E5A27"/>
-  <path d="M146 168 A40 40 0 0 0 134.3 139.7" stroke="#E5702A" stroke-width="2.5" fill="none"/>
-  <text x="150" y="158" font-size="15" font-weight="800" fill="#E5702A" font-family="Nunito,sans-serif">45°</text>`;
-}
+
 // pasos para medir con lápiz y regla
 function pasosRegla() {
   const hoja = `<rect x="22" y="4" width="56" height="70" rx="2" fill="#fff" stroke="#C9D6CB" stroke-width="1.5"/>`;
-  const pieForma = PIE_FORMA;
-  const pie = huella(PIEL);
-  const contorno = huella("none", "#17853B");
+  const enHoja = (contenido) => `<g transform="translate(50 39) scale(.29) translate(-52 -125)">${contenido}</g>`;
+  const pie = enHoja(pieArriba());
+  const contorno = enHoja(pieArriba("none", "#17853B", 4.5));
   const lapiz = `<g transform="translate(61 38) rotate(-45)"><polygon points="0,0 7,-2.6 7,2.6" fill="#F2C29C"/><polygon points="0,0 2.6,-1 2.6,1" fill="#333"/><rect x="7" y="-2.6" width="24" height="5.2" fill="#F2E422" stroke="#C7B80F" stroke-width=".6"/><rect x="31" y="-2.6" width="4" height="5.2" fill="#E58FA0"/></g>`;
   const ilus = [
     hoja + pie,
-    hoja + pie + `<path d="${pieForma}" fill="none" stroke="#17853B" stroke-width="1.4" stroke-dasharray="40 200"/>` + lapiz +
+    hoja + pie + enHoja(`<path d="${PIE_ARRIBA}" fill="none" stroke="#17853B" stroke-width="5" stroke-dasharray="150 700"/>`) + lapiz +
       `<text x="80" y="30" font-size="9" font-weight="800" fill="#E5702A" font-family="Nunito,sans-serif">45°</text>`,
-    hoja + contorno + `<path d="M50 70 L55.5 10.7" stroke="#E5702A" stroke-width="1.6" stroke-dasharray="3 2"/><circle cx="50" cy="70" r="2.2" fill="#0F9D6B"/><circle cx="55.5" cy="10.7" r="2.2" fill="#E5702A"/>`,
-    hoja + contorno + `<path d="M50 70 L55.5 10.7" stroke="#E5702A" stroke-width="1.6"/>
+    hoja + contorno + `<path d="M50 65.4 L55.5 8.3" stroke="#E5702A" stroke-width="1.6" stroke-dasharray="3 2"/><circle cx="50" cy="65.4" r="2.2" fill="#0F9D6B"/><circle cx="55.5" cy="8.3" r="2.2" fill="#E5702A"/>`,
+    hoja + contorno + `<path d="M50 65.4 L55.5 8.3" stroke="#E5702A" stroke-width="1.6"/>
       <g transform="translate(63 9)"><rect width="10" height="62" rx="1.5" fill="#F2E422" stroke="#C7B80F" stroke-width=".8"/>${
       Array.from({ length: 12 }, (_, i) => `<path d="M0 ${3 + i * 5} h${i % 2 ? 3 : 5}" stroke="#0E5A27" stroke-width=".7"/>`).join("")}</g>`,
   ];
@@ -1048,6 +1284,7 @@ function pasosRegla() {
 /* ---------- inicio ---------- */
 if (producto) { $("lbl-producto").textContent = "Estás midiendo para: " + producto; $("lbl-producto").classList.remove("hide"); }
 pintarDatos(); pintarHuellas();
+$("defs-globales").innerHTML = DEFS;
 $("ilus-ver").innerHTML = escenaSVG("ver");
 $("ilus-cruces").innerHTML = escenaSVG("cruces");
 $("ilus-postura").innerHTML = posturaSVG();
