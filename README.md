@@ -10,7 +10,7 @@ Pensada para la tienda online de **MiniPasos** (Tienda Nube) y para atención po
 
 ## ✨ Funcionalidades
 
-- **Foto de costado**: el pie va en el medio de una hoja A4 y se saca una foto a 45° desde el lado del dedo gordo, con una cámara que guía la distancia (marco, avisos y bip).
+- **Foto de costado**: el pie va en el medio de una hoja A4 y se saca una foto bastante desde arriba (unos 60°) desde el lado del dedo gordo, con una cámara que guía la distancia (marco, avisos y bip).
 - **3 puntas + 1 estimada**: se marcan las 2 puntas de la hoja más cercanas y la de atrás del lado de los dedos; la que tapa la pierna se calcula sola (usando la distancia focal que guarda la foto, o la típica de un celular). Si se ve, se puede ajustar y la medida usa las 4.
 - **Ajuste a pantalla completa** con cruces y lupa de precisión.
 - **Medición con lápiz y regla**: placa de 4 pasos (contorno con el lápiz a 45°) y carga de los cm.
@@ -67,8 +67,8 @@ https://controlesmp.github.io/Medidor/?horma=chica&producto=Zapatilla%20Kids&ret
 ## 📸 Recomendaciones para la foto
 
 1. Hoja A4 en el piso; el chico parado descalzo con el pie en el medio y a lo largo de la hoja, y el otro pie un paso atrás (fuera de la hoja).
-2. El adulto se pone del lado del dedo gordo, agachado o sentado, a unos 50 cm.
-3. Celular inclinado a 45°, con las 2 puntas cercanas de la hoja y la de atrás del lado de los dedos a la vista.
+2. El adulto se pone del lado del dedo gordo, en cuclillas, con el celular a unos 45 cm del pie.
+3. Celular apuntando bastante desde arriba (unos 60°), con las 2 puntas cercanas de la hoja y la de atrás del lado de los dedos a la vista.
 
 Precisión esperada (simulación): ±0,3 cm con las 4 puntas; ±0,5 cm aprox. con una estimada.
 
