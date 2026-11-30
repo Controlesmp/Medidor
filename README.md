@@ -10,16 +10,14 @@ Pensada para la tienda online de **MiniPasos** (Tienda Nube) y para atención po
 
 ## ✨ Funcionalidades
 
-- **Medición con foto**: usa una hoja A4 (21 × 29,7 cm) como referencia de escala.
-- **Cámara guiada**: marco en pantalla para ubicar la hoja, nivel de burbuja para el ángulo, sonido y vibración cuando el teléfono está derecho.
-- **Corrección de perspectiva**: homografía con las 4 esquinas de la hoja, así la medida es correcta aunque la foto esté un poco inclinada.
-- **Detección automática** de la hoja y del pie (talón y punta), con ajuste manual mediante cruces y lupa de precisión.
-- **Validación de calidad**: avisa si la hoja no se distingue bien y conviene repetir la foto.
-- **Medida manual**: si ya midieron con regla, se ingresa el largo en cm.
-- **Estimación por edad**: si no pueden medir, sugiere 2 talles orientativos según la edad (de 9 meses a 12 años; +12 años no se recomienda sin medir).
-- **Ajuste por horma** del artículo vía parámetro en el link.
-- **Botón de retorno** a la tienda con el talle recomendado.
-- **100 % en el navegador**: no sube fotos a ningún servidor, no requiere instalación.
+- **Foto de costado**: el pie va en el medio de una hoja A4 y se saca una foto a 45° desde el lado del dedo gordo, con la cámara del celular.
+- **3 puntas + 1 estimada**: se marcan las 2 puntas de la hoja más cercanas y la de atrás del lado de los dedos; la que tapa la pierna se calcula sola (usando la distancia focal que guarda la foto, o la típica de un celular). Si se ve, se puede ajustar y la medida usa las 4.
+- **Ajuste a pantalla completa** con cruces y lupa de precisión.
+- **Medición con lápiz y regla**: placa de 4 pasos (contorno con el lápiz a 45°) y carga de los cm.
+- **Datos opcionales**: talle que usa ahora y cm que recuerdan. No cambian la medida: se usan para chequear el resultado, junto con la edad.
+- **Estimación sin medir**: según los cm recordados, el talle actual o la edad.
+- **Ajuste por horma** del artículo vía parámetro en el link y **botón de retorno** a la tienda.
+- **100 % en el navegador**: no sube fotos a ningún servidor.
 
 ---
 
@@ -68,9 +66,11 @@ https://controlesmp.github.io/Medidor/?horma=chica&producto=Zapatilla%20Kids&ret
 
 ## 📸 Recomendaciones para la foto
 
-1. Hoja A4 blanca en el piso, **sobre fondo oscuro** si el piso es claro.
-2. Chico descalzo o con media, **talón pegado al borde inferior** de la hoja y el pie completo adentro.
-3. Foto **desde arriba, bien derecha**, con las 4 esquinas de la hoja visibles.
+1. Hoja A4 en el piso; el chico parado descalzo con el pie en el medio y a lo largo de la hoja, y el otro pie un paso atrás (fuera de la hoja).
+2. El adulto se pone del lado del dedo gordo, agachado o sentado, a unos 50 cm.
+3. Celular inclinado a 45°, con las 2 puntas cercanas de la hoja y la de atrás del lado de los dedos a la vista.
+
+Precisión esperada (simulación): ±0,3 cm con las 4 puntas; ±0,5 cm aprox. con una estimada.
 
 ---
 
@@ -78,8 +78,8 @@ https://controlesmp.github.io/Medidor/?horma=chica&producto=Zapatilla%20Kids&ret
 
 - HTML + CSS + JavaScript puro, en un solo archivo (`index.html`).
 - Sin dependencias ni build.
-- Cámara: `getUserMedia` + sensor de orientación (`deviceorientation`).
-- Sonidos: Web Audio API.
+- Cámara del celular (`<input capture>`) y lectura de la distancia focal desde el EXIF de la foto.
+- Corrección de perspectiva por homografía; estimación de la 4ª punta resolviendo la pose de la cámara.
 - Hosting: GitHub Pages.
 
 ---

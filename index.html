@@ -4,18 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Minipasos — Medidor de talle</title>
-<meta name="description" content="Medí el pie de tu peque con una foto y una hoja A4. Te decimos el talle exacto en menos de un minuto.">
+<meta name="description" content="Medí el pie de tu peque con una foto y una hoja A4. Te decimos el talle en menos de un minuto.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MiniPasos">
 <meta property="og:title" content="📏 Medí el pie de tu peque — MiniPasos">
-<meta property="og:description" content="Con una foto y una hoja A4 te decimos el talle exacto en menos de un minuto.">
+<meta property="og:description" content="Con una foto y una hoja A4 te decimos el talle en menos de un minuto.">
 <meta property="og:image" content="https://controlesmp.github.io/Medidor/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#17853B">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   /* paleta MiniPasos: igual al medidor de papel (verde + amarillo regla) */
@@ -37,17 +37,15 @@ body{font-family:'Nunito',system-ui,sans-serif;background:var(--fondo);color:var
 .chip{border:2px solid var(--borde);border-radius:14px;background:#fff;cursor:pointer;transition:all .12s;font-family:'Nunito',sans-serif;padding:8px 12px;font-size:13.5px;font-weight:600;color:var(--tinta)}
 .chip.sel{border-color:var(--verde);background:#E3F3E5}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.logo{font-family:'Baloo 2',sans-serif;font-size:26px;font-weight:800;color:var(--verde)}
-.logo span{color:#FFB020}
 .logo-img{height:38px;width:auto;display:block}
 .portada{display:block;width:calc(100% + 44px);height:auto;max-height:280px;object-fit:cover;margin:18px -22px 18px}
-.huellas{display:flex;gap:5px}
-h2{font-family:'Baloo 2',sans-serif;font-size:20px;font-weight:800;margin:0 0 12px}
+.huellas{display:flex;gap:4px}
+h2{font-family:'Baloo 2',sans-serif;font-size:20px;font-weight:800;margin:0 0 12px;line-height:1.25}
 .sub{font-size:14px;font-weight:700;margin:0 0 8px}
-.txt{font-size:14.5px;color:#2F4A37;line-height:1.7}
+.txt{font-size:14.5px;color:#2F4A37;line-height:1.6}
 .mini{font-size:12.5px;color:var(--gris-claro)}
 .hide{display:none!important}
-input[type=text],input[type=tel]{border:2px solid var(--borde);border-radius:12px;padding:10px 12px;font-size:15px;font-family:'Nunito',sans-serif;width:100%}
+input[type=text]{border:2px solid var(--borde);border-radius:12px;padding:10px 12px;font-size:15px;font-family:'Nunito',sans-serif;width:100%;color:var(--tinta)}
 canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block}
 .fila{display:flex;gap:8px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
@@ -55,35 +53,44 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
 .detalle{background:var(--fondo);border-radius:14px;padding:12px 14px;font-size:13.5px;color:#2F4A37;text-align:left;line-height:1.7;margin:14px 0}
 .aviso-amar{background:#FDF8CF;border-radius:14px;padding:14px 16px;font-size:14px;color:#3F3A00;line-height:1.6;margin-top:8px}
 .err{font-size:13px;color:#C0392B;margin:8px 0 0}
-/* --- visor de cámara guiado --- */
-/* --- ajuste a pantalla completa --- */
+/* datos opcionales */
+.opcionales{background:var(--fondo);border-radius:14px;padding:12px 14px 14px;margin:0 0 18px}
+.opcionales .t{font-size:13px;font-weight:800;color:var(--gris);margin:0 0 2px}
+.campo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.campo label{font-size:14px;font-weight:600;flex:1;line-height:1.3}
+.campo select,.campo input{width:104px;flex:none;border:2px solid var(--borde);border-radius:12px;padding:9px 10px;font-size:15px;font-family:'Nunito',sans-serif;background:#fff;color:var(--tinta)}
+/* elección de método */
+.opcion{display:block;width:100%;text-align:left;border:2px solid var(--borde);border-radius:16px;background:#fff;padding:14px 16px;cursor:pointer;margin-bottom:10px;font-family:'Nunito',sans-serif;color:var(--tinta);transition:transform .12s}
+.opcion:active{transform:scale(.98)}
+.opcion b{font-family:'Baloo 2',sans-serif;font-size:17px;display:block;line-height:1.3}
+.opcion .desc{font-size:13.5px;color:var(--gris);line-height:1.4;display:block}
+.opcion.reco{border-color:var(--verde);background:#F3FAF2}
+.badge{display:inline-block;background:var(--amarillo);color:var(--verde-osc);font-size:11px;font-weight:800;border-radius:8px;padding:1px 8px;margin-left:6px;vertical-align:2px;font-family:'Nunito',sans-serif}
+/* ilustraciones */
+.ilus{display:block;width:100%;height:auto}
+.ilus-cap{font-size:12.5px;color:var(--gris);text-align:center;margin:4px 0 14px;font-weight:600}
+.dos-ilus{display:grid;grid-template-columns:1.45fr 1fr;gap:10px;align-items:end;margin:0 0 4px}
+.lista{margin:0 0 16px;padding:0;list-style:none;counter-reset:n}
+.lista li{position:relative;padding:0 0 10px 32px;font-size:14px;line-height:1.5;color:#2F4A37}
+.lista li::before{counter-increment:n;content:counter(n);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--verde);color:#fff;font-weight:800;font-size:12.5px;display:flex;align-items:center;justify-content:center}
+.pasos{list-style:none;margin:0 0 12px;padding:0}
+.pasos li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--borde);font-size:14px;line-height:1.45;color:#2F4A37}
+.pasos li:last-child{border-bottom:none}
+.pasos svg{width:86px;flex:none}
+.pasos .n{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--verde);color:#fff;font-weight:800;font-size:12px;align-items:center;justify-content:center;margin-right:4px;vertical-align:1px}
+.checks{background:var(--fondo);border-radius:14px;padding:10px 14px;text-align:left;font-size:13.5px;line-height:1.5;margin:0 0 14px;color:#2F4A37}
+.checks .t{font-weight:800;font-size:12px;color:var(--gris);text-transform:uppercase;letter-spacing:.04em;margin:4px 0 6px}
+.checks p{margin:0 0 8px}
+/* ajuste a pantalla completa */
 #aj-full{position:fixed;inset:0;background:#0B1A10;z-index:40;display:flex;flex-direction:column}
 .aj-top{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff}
-.aj-volver{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:26px;width:40px;height:40px;border-radius:50%;cursor:pointer;line-height:1}
-.aj-hint{flex:1;text-align:center;font-family:'Baloo 2',sans-serif;font-weight:700;font-size:15px}
+.aj-volver{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:26px;width:40px;height:40px;border-radius:50%;cursor:pointer;line-height:1;flex:none}
+.aj-hint{flex:1;text-align:center;font-family:'Nunito',sans-serif;font-weight:700;font-size:13.5px;line-height:1.3}
 .aj-lienzo{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .aj-lienzo canvas{width:auto;border-radius:0}
 .aj-abajo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:#12301C}
 .aj-lbl{font-size:12px;color:#BFD6C4;margin-bottom:2px}
-#cam-modal{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
-#cam-video{flex:1;width:100%;object-fit:cover;background:#000}
-.cam-overlay{position:absolute;inset:0;pointer-events:none}
-#cam-puntas{width:100%;height:100%}
-#cam-forzar{pointer-events:auto;background:none;border:none;color:#fff;text-decoration:underline;font-family:'Nunito',sans-serif;font-size:13px;cursor:pointer;opacity:.85}
-.cam-marco{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:56%;aspect-ratio:21/29.7;border:2px dashed rgba(255,255,255,.55);border-radius:8px}
-.cam-marco::after{content:"talón acá abajo";position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:12px;color:#fff;background:rgba(23,133,59,.92);padding:3px 10px;border-radius:8px;white-space:nowrap;font-family:'Nunito',sans-serif}
-.cam-top{position:absolute;top:0;left:0;right:0;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(rgba(0,0,0,.55),transparent)}
-.cam-msg{font-family:'Baloo 2',sans-serif;font-weight:700;font-size:16px;color:#fff;text-align:center;flex:1}
-.cam-cerrar{pointer-events:auto;background:rgba(255,255,255,.2);border:none;color:#fff;font-size:22px;width:40px;height:40px;border-radius:50%;cursor:pointer}
-.nivel{position:absolute;top:70px;right:14px;width:74px;height:74px;border-radius:50%;border:3px solid rgba(255,255,255,.8);background:rgba(0,0,0,.3)}
-.nivel-punto{position:absolute;left:50%;top:50%;width:18px;height:18px;border-radius:50%;background:#E5702A;transform:translate(-50%,-50%);transition:background .15s}
-.nivel-centro{position:absolute;left:50%;top:50%;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.75);transform:translate(-50%,-50%)}
-.cam-abajo{position:absolute;bottom:0;left:0;right:0;padding:18px 16px 30px;display:flex;flex-direction:column;align-items:center;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.65))}
-#btn-capturar{pointer-events:auto;width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#C0392B;cursor:pointer;transition:background .2s,transform .1s}
-#btn-capturar.listo{background:#0F9D6B}
-#btn-capturar:active{transform:scale(.93)}
-.cam-hint{font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;color:#fff;background:rgba(0,0,0,.45);padding:6px 14px;border-radius:12px}
-@media (prefers-reduced-motion:reduce){.btn,.chip{transition:none}}
+@media (prefers-reduced-motion:reduce){.btn,.chip,.opcion{transition:none}}
 </style>
 </head>
 <body>
@@ -93,91 +100,126 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
     <div class="huellas" id="huellas" aria-label="progreso"></div>
   </header>
 
-  <!-- PASO 1: INICIO -->
+  <!-- INICIO -->
   <section id="p-inicio" class="card" style="text-align:center;overflow:hidden">
     <div class="display" style="font-size:24px;font-weight:800;line-height:1.2">Medí el pie con una foto</div>
     <p class="txt" style="font-size:15px;color:var(--gris);margin:12px 0 4px">
-      Solo necesitás una <strong>hoja A4</strong> y el celular. Te decimos el talle exacto en menos de un minuto.
+      Solo necesitás una <strong>hoja A4</strong> y el celular. Te decimos el talle en menos de un minuto.
     </p>
     <p class="mini hide" id="lbl-producto"></p>
     <img src="img/portada.jpg" alt="Pie de un chico apoyado sobre una hoja A4" class="portada" width="768" height="680">
     <button class="btn btn-primary" onclick="ir('datos')">Empezar</button>
   </section>
 
-  <!-- PASO 2: DATOS -->
+  <!-- DATOS -->
   <section id="p-datos" class="card hide">
     <h2>Contanos del peque</h2>
     <div class="sub">Edad</div>
     <div class="wrapchips" id="chips-edad" style="margin-bottom:18px"></div>
     <div class="sub">¿Cómo es el pie?</div>
-    <div class="grid3" id="chips-pie" style="margin-bottom:20px"></div>
-    <button class="btn btn-primary" id="btn-datos" disabled onclick="ir('foto')">Siguiente</button>
+    <div class="grid3" id="chips-pie" style="margin-bottom:18px"></div>
+    <div class="opcionales">
+      <div class="t">Si lo sabés (opcional)</div>
+      <div class="campo">
+        <label for="sel-talle">Talle que usa ahora o el último que recordás</label>
+        <select id="sel-talle"></select>
+      </div>
+      <div class="campo">
+        <label for="inp-cm-rec">Cuánto mide su pie, si lo recordás (cm)</label>
+        <input type="text" id="inp-cm-rec" inputmode="decimal" placeholder="ej: 15,5">
+      </div>
+      <p class="mini" style="margin:10px 0 0">No cambia la medición: lo usamos para chequear que el resultado tenga sentido.</p>
+      <p class="err hide" id="err-datos"></p>
+    </div>
+    <button class="btn btn-primary" id="btn-datos" disabled onclick="guardarDatos()">Siguiente</button>
   </section>
 
-  <!-- PASO 3: FOTO -->
-  <section id="p-foto" class="card hide">
-    <h2>Sacá la foto</h2>
-    <ol class="txt" style="margin:0 0 16px 18px;padding:0">
-      <li>Poné una <strong>hoja A4 blanca</strong> en el piso (piso oscuro o de color, mejor).</li>
-      <li>El niño parado <strong>descalzo o con media</strong>, con el <strong>talón bien pegado al borde inferior</strong> de la hoja.</li>
-      <li>Sacá la foto <strong>desde arriba</strong>, que la hoja completa entre en pantalla.</li>
-    </ol>
-    <button class="btn btn-primary" style="margin-bottom:8px" onclick="abrirCamara()">
-      📷 Tomar foto con guía
+  <!-- MÉTODO -->
+  <section id="p-metodo" class="card hide">
+    <h2>¿Cómo querés medir?</h2>
+    <button class="opcion reco" onclick="ir('foto')">
+      <b>📷 Con una foto <span class="badge">RECOMENDADO</span></b>
+      <span class="desc">Una foto de costado, con el pie sobre una hoja A4. Te lleva un minuto.</span>
     </button>
-    <label class="btn btn-gris">
-      🖼️ Elegir foto de la galería
-      <input type="file" accept="image/*" class="hide" onchange="cargarFoto(this)">
-    </label>
-    <label class="hide">
-      <input type="file" accept="image/*" capture="environment" id="inp-cam-fallback" class="hide" onchange="cargarFoto(this)">
-    </label>
-    <p class="err hide" id="err-foto"></p>
-    <div class="mini" style="text-align:center;margin:18px 0 10px">— o si ya lo mediste con regla —</div>
-    <div class="fila">
-      <input type="text" id="inp-manual" inputmode="decimal" placeholder="Largo del pie en cm (ej: 15,3)">
-      <button class="btn btn-yellow" style="width:auto;padding:0 18px;font-size:15px" onclick="medidaManual()">OK</button>
-    </div>
-    <p class="err hide" id="err-manual"></p>
-    <button class="btn btn-link" onclick="toggleEstimado()">No puedo sacar la foto ni medir ahora</button>
+    <button class="opcion" onclick="ir('regla')">
+      <b>📏 Con lápiz y regla</b>
+      <span class="desc">Marcás el contorno del pie en una hoja y lo medís.</span>
+    </button>
+    <button class="btn btn-link" onclick="toggleEstimado()">No puedo medir ahora</button>
     <div class="aviso-amar hide" id="box-estimado"></div>
   </section>
 
-  <!-- PASO 4: AJUSTE -->
+  <!-- CÓMO SACAR LA FOTO -->
+  <section id="p-foto" class="card hide">
+    <h2>Así se saca la foto</h2>
+    <svg class="ilus" id="ilus-plano" viewBox="0 0 320 236" role="img" aria-label="Vista de arriba: el pie sobre la hoja, el otro pie un paso atrás y vos del lado del dedo gordo"></svg>
+    <div class="ilus-cap">Visto de arriba: vos del lado del dedo gordo, el otro pie un paso atrás</div>
+    <div class="dos-ilus">
+      <div>
+        <svg class="ilus" id="ilus-postura" viewBox="0 0 300 200" role="img" aria-label="Adulto agachado al costado del pie, con el celular inclinado a 45 grados"></svg>
+        <div class="ilus-cap">Agachado, celular a 45°</div>
+      </div>
+      <div>
+        <svg class="ilus" id="ilus-ver" viewBox="0 0 220 300" role="img" aria-label="Lo que se tiene que ver en la pantalla: la hoja con 3 puntas a la vista y el pie de costado"></svg>
+        <div class="ilus-cap">Lo que tenés que ver</div>
+      </div>
+    </div>
+    <ol class="lista">
+      <li><b>Hoja A4 en el piso</b> y el peque parado descalzo, con el pie <b>en el medio y a lo largo</b> de la hoja y <b>el otro pie un paso atrás</b>, fuera de la hoja, para que no tape.</li>
+      <li>Ponete <b>del lado del dedo gordo</b>, agachado o sentado, a unos 50 cm.</li>
+      <li>Con el celular <b>inclinado a 45°</b>: ni desde arriba ni al ras del piso.</li>
+      <li>Que se vean <b>las 2 puntas de la hoja más cercanas a vos</b> y <b>la de atrás del lado de los dedos</b>. La que queda detrás de la pierna la calculamos nosotros.</li>
+    </ol>
+    <label class="btn btn-primary" style="margin-bottom:8px">
+      📷 Entendido, abrir la cámara
+      <input type="file" accept="image/*" capture="environment" class="hide" onchange="cargarFoto(this)">
+    </label>
+    <label class="btn btn-gris">
+      🖼️ Elegir una foto de la galería
+      <input type="file" accept="image/*" class="hide" onchange="cargarFoto(this)">
+    </label>
+    <p class="err hide" id="err-foto"></p>
+    <button class="btn btn-link" onclick="ir('metodo')">Prefiero medir con lápiz y regla</button>
+  </section>
+
+  <!-- MEDIR CON REGLA -->
+  <section id="p-regla" class="card hide">
+    <h2>Medir con lápiz y regla</h2>
+    <ul class="pasos" id="pasos-regla"></ul>
+    <p class="mini" style="margin:0 0 14px">Tip: medí los dos pies y usá el más largo.</p>
+    <div class="sub">Largo del pie</div>
+    <div class="fila">
+      <input type="text" id="inp-manual" inputmode="decimal" placeholder="en cm, ej: 15,3">
+      <button class="btn btn-primary" style="width:auto;padding:0 20px;font-size:15px;flex:none" onclick="medidaManual()">Ver talle</button>
+    </div>
+    <p class="err hide" id="err-manual"></p>
+    <button class="btn btn-link" onclick="ir('foto')">Prefiero sacar una foto</button>
+  </section>
+
+  <!-- EXPLICACIÓN DE LAS CRUCES -->
   <section id="p-ajuste" class="card hide">
-    <h2>Ahora marcá 6 puntos</h2>
-    <p class="txt" style="margin:0 0 12px">En la pantalla siguiente vas a ver la foto grande con 6 cruces. Arrastrá cada una con el dedo hasta su lugar:</p>
-    <svg viewBox="0 0 220 190" style="width:62%;margin:0 auto 12px;display:block" aria-label="Dónde va cada cruz">
-      <rect x="60" y="12" width="100" height="141" rx="3" fill="#fff" stroke="#B9C6DA" stroke-width="2"/>
-      <ellipse cx="110" cy="100" rx="22" ry="42" fill="#F5C6A0"/>
-      <circle cx="98" cy="58" r="6" fill="#F5C6A0"/><circle cx="110" cy="55" r="6.5" fill="#F5C6A0"/><circle cx="122" cy="59" r="5" fill="#F5C6A0"/>
-      <g fill="none" stroke-width="2">
-        <g stroke="#2C63C8">
-          <circle cx="60" cy="12" r="7"/><circle cx="160" cy="12" r="7"/><circle cx="160" cy="153" r="7"/><circle cx="60" cy="153" r="7"/>
-        </g>
-        <circle cx="110" cy="49" r="7" stroke="#E5702A"/>
-        <circle cx="110" cy="141" r="7" stroke="#0F9D6B"/>
-        <line x1="110" y1="56" x2="110" y2="134" stroke="#FFB020" stroke-dasharray="4 3"/>
-      </g>
-      <text x="110" y="178" text-anchor="middle" font-size="11" fill="#4E6355" font-family="Nunito,sans-serif">4 esquinas · talón · punta</text>
-    </svg>
+    <h2>Ahora marcá los puntos</h2>
+    <p class="txt" style="margin:0 0 10px">En la pantalla siguiente vas a ver tu foto grande. Arrastrá cada cruz con el dedo hasta su lugar:</p>
+    <svg class="ilus" id="ilus-cruces" viewBox="0 0 220 300" style="width:58%;margin:0 auto 10px" role="img" aria-label="Dónde va cada cruz"></svg>
     <ul class="txt" style="margin:0 0 12px 18px;padding:0">
-      <li><b style="color:#2C63C8">4 cruces azules</b>: una en cada esquina de la hoja.</li>
-      <li><b style="color:#0F9D6B">Cruz verde</b>: en el talón (borde de atrás del pie).</li>
-      <li><b style="color:#E5702A">Cruz naranja</b>: en la punta del dedo más largo.</li>
-      <li>Mientras arrastrás aparece una <b>lupa</b> con el punto ampliado, para apuntar justo.</li>
+      <li><b style="color:#2C63C8">3 cruces azules</b>: las 2 puntas de la hoja más cercanas a vos y la de atrás del lado de los dedos.</li>
+      <li><b style="color:#2C63C8">Cruz azul punteada</b>: la punta que tapa la pierna. Se calcula sola; si en tu foto se ve, llevala a su lugar y la medida queda más precisa.</li>
+      <li><b style="color:#0F9D6B">Verde</b>: donde el talón toca la hoja, lo más atrás.</li>
+      <li><b style="color:#E5702A">Naranja</b>: donde la punta del dedo más largo toca la hoja.</li>
+      <li>Mientras arrastrás aparece una <b>lupa</b> para apuntar justo.</li>
     </ul>
     <div class="aviso-amar" id="lbl-aviso" style="margin:0 0 14px">Analizando la foto…</div>
     <button class="btn btn-primary" id="btn-entendido" disabled onclick="abrirAjusteFull()" style="margin-bottom:8px">Entendido, marcar puntos</button>
     <button class="btn btn-gris" style="font-size:15px;padding:12px 0" onclick="ir('foto')">Repetir foto</button>
   </section>
 
-  <!-- PASO 5: RESULTADO -->
+  <!-- RESULTADO -->
   <section id="p-resultado" class="card hide" style="text-align:center;padding:24px">
     <div style="font-size:14px;color:var(--gris)">El talle recomendado es</div>
     <div class="display" id="lbl-talle" style="font-size:88px;font-weight:800;line-height:1;color:var(--verde);margin:6px 0"></div>
-    <div class="aviso-amar hide" id="warn-rango" style="text-align:left"></div>
+    <div class="aviso-amar hide" id="warn-rango" style="text-align:left;margin-bottom:6px"></div>
     <div class="detalle" id="box-detalle"></div>
+    <div class="checks hide" id="box-checks"></div>
     <p class="mini" style="margin:0 0 16px">Consejo: si el peque está en pleno crecimiento y la medida quedó justo entre dos talles, elegí el más grande.</p>
     <button class="btn btn-yellow hide" id="btn-volver" style="margin-bottom:10px"></button>
     <button class="btn btn-gris" style="font-size:15px;padding:12px 0" onclick="otraMedicion()">Medir otro pie</button>
@@ -189,7 +231,7 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
   <div class="aj-top">
     <button class="aj-volver" onclick="cerrarAjusteFull()" aria-label="Volver a la explicación">‹</button>
     <div class="aj-hint" id="aj-hint">Arrastrá cada cruz a su lugar</div>
-    <div style="width:40px"></div>
+    <div style="width:40px;flex:none"></div>
   </div>
   <div class="aj-lienzo" id="aj-lienzo"><canvas id="cv"></canvas></div>
   <div class="aj-abajo">
@@ -201,39 +243,24 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
   </div>
 </div>
 
-<!-- VISOR DE CÁMARA GUIADO -->
-<div id="cam-modal" class="hide">
-  <video id="cam-video" autoplay playsinline muted></video>
-  <canvas id="cam-puntas" class="cam-overlay"></canvas>
-  <div class="cam-overlay">
-    <div class="cam-marco"></div>
-    <div class="cam-top">
-      <button class="cam-cerrar" onclick="cerrarCamara()">✕</button>
-      <div class="cam-msg">Hoja entera a la vista, talón abajo</div>
-      <div style="width:40px"></div>
-    </div>
-    <div class="nivel" id="nivel">
-      <div class="nivel-centro"></div>
-      <div class="nivel-punto" id="nivel-punto"></div>
-    </div>
-    <div class="cam-abajo">
-      <div class="cam-hint" id="cam-hint">Buscando la hoja…</div>
-      <button id="btn-capturar" onclick="capturarFoto()" aria-label="Sacar foto"></button>
-      <button id="cam-forzar" class="hide" onclick="capturarFoto(true)">¿No detecta la hoja? Sacar igual</button>
-    </div>
-  </div>
-</div>
-
 <script>
 /* ============================================================
    MINIPASOS — lógica
-   Talle argentino (IRAM 8604): talle = redondear(total_cm × 1.5)
-   Total = pie + plus cliente + ajuste horma
+   Talle argentino (IRAM 8604): talle = redondear(total_cm × 1,5)
+   Total = pie + plus por tipo de pie + ajuste por horma
    URL: ?horma=chica|normal|grande&return_url=...&producto=...
-   ============================================================ */
-const A4 = { w: 21.0, h: 29.7 };
 
-/* Franjas de edad exactas → estimación de SOLO dos talles.
+   Medición con foto de costado: el pie va en el medio de la hoja, a lo largo.
+   Se marcan 3 puntas de la hoja; la 4ª (tapada por la pierna) se estima
+   suponiendo la distancia focal de la cámara (de la foto si la trae, si no la
+   típica de un celular) y que la hoja es un rectángulo de 29,7 × 21 cm.
+   ============================================================ */
+
+// puntas de la hoja en cm. A y B: borde largo cercano a la cámara; C y D: borde lejano.
+const PAPEL_LA = 29.7, PAPEL_AN = 21.0;
+const PAPEL = [{ x: 0, y: 0 }, { x: PAPEL_LA, y: 0 }, { x: PAPEL_LA, y: PAPEL_AN }, { x: 0, y: PAPEL_AN }];
+
+/* Franjas de edad → talles habituales (para estimar y para chequear el resultado).
    "+12 años": sin estimación (hay que medir). */
 const EDADES = [
   { id: "9-12m",  label: "9–12 meses",  talles: [17, 18] },
@@ -268,14 +295,20 @@ const ajusteHorma = HORMAS[horma] ?? 0;
 const returnUrl = params.get("return_url") || "https://minipasos.com.ar";
 const producto = params.get("producto");
 
-const S = { paso: "inicio", edad: null, tipoPie: null, imgURL: null, medida: null };
-const PASOS = ["inicio", "datos", "foto", "ajuste", "resultado"];
+const S = {
+  paso: "inicio", edad: null, tipoPie: null, talleActual: null, cmRecordado: null,
+  imgURL: null, focal35: null, medida: null, metodo: null, estimada: false,
+};
+// orden de cada pantalla para las huellitas de progreso
+const ORDEN = { inicio: 0, datos: 1, metodo: 2, foto: 3, regla: 3, ajuste: 4, resultado: 5 };
 const $ = (id) => document.getElementById(id);
+const coma = (v, d = 1) => v.toFixed(d).replace(".", ",");
+const numero = (txt) => parseFloat(String(txt).trim().replace(",", "."));
 
 const TALLE_MIN = 16, TALLE_MAX = 42; // rango de talles que vende MiniPasos
 function calcularTalle(pieCm, plus, ajuste) {
   const total = pieCm + plus + ajuste;
-  // se muestra el talle real, aunque quede fuera de lo que vende la tienda (16 a 42)
+  // se muestra el talle real, aunque quede fuera de lo que vende la tienda
   const talle = Math.round(total * 1.5);
   const fueraRango = talle < TALLE_MIN || talle > TALLE_MAX;
   return { talle, total, fueraRango };
@@ -284,21 +317,21 @@ function calcularTalle(pieCm, plus, ajuste) {
 /* ---------- navegación ---------- */
 function ir(paso) {
   S.paso = paso;
-  PASOS.forEach((p) => $("p-" + p).classList.toggle("hide", p !== paso));
+  Object.keys(ORDEN).forEach((p) => $("p-" + p).classList.toggle("hide", p !== paso));
   pintarHuellas();
   if (paso === "ajuste") iniciarAjuste();
   window.scrollTo(0, 0);
 }
 function pintarHuellas() {
-  const idx = PASOS.indexOf(S.paso);
-  $("huellas").innerHTML = PASOS.map((p, i) => {
+  const idx = ORDEN[S.paso], total = 6;
+  $("huellas").innerHTML = Array.from({ length: total }, (_, i) => {
     const c = i <= idx ? "#17853B" : "#CFE0D1";
-    return `<svg width="18" height="22" viewBox="0 0 18 22"><ellipse cx="9" cy="14" rx="5.5" ry="7" fill="${c}"/><circle cx="4" cy="4.5" r="1.6" fill="${c}"/><circle cx="7.4" cy="3" r="1.7" fill="${c}"/><circle cx="11" cy="3" r="1.7" fill="${c}"/><circle cx="14.2" cy="4.6" r="1.5" fill="${c}"/></svg>`;
+    return `<svg width="16" height="20" viewBox="0 0 18 22"><ellipse cx="9" cy="14" rx="5.5" ry="7" fill="${c}"/><circle cx="4" cy="4.5" r="1.6" fill="${c}"/><circle cx="7.4" cy="3" r="1.7" fill="${c}"/><circle cx="11" cy="3" r="1.7" fill="${c}"/><circle cx="14.2" cy="4.6" r="1.5" fill="${c}"/></svg>`;
   }).join("");
 }
 
-/* ---------- paso datos ---------- */
-function pintarChips() {
+/* ---------- datos ---------- */
+function pintarDatos() {
   $("chips-edad").innerHTML = EDADES.map((e) =>
     `<button class="chip" data-id="${e.id}" onclick="selEdad('${e.id}')">${e.label}</button>`).join("");
   $("chips-pie").innerHTML = TIPOS_PIE.map((t) =>
@@ -306,6 +339,9 @@ function pintarChips() {
       <div style="font-weight:700;font-size:14.5px">${t.label}</div>
       <div style="font-size:11.5px;color:var(--gris);margin-top:2px">${t.desc}</div>
     </button>`).join("");
+  let op = `<option value="">No sé</option>`;
+  for (let t = TALLE_MIN; t <= TALLE_MAX; t++) op += `<option value="${t}">${t}</option>`;
+  $("sel-talle").innerHTML = op;
 }
 function selEdad(id) {
   S.edad = EDADES.find((e) => e.id === id);
@@ -318,8 +354,58 @@ function selPie(id) {
   validarDatos();
 }
 function validarDatos() { $("btn-datos").disabled = !(S.edad && S.tipoPie); }
+function guardarDatos() {
+  const err = $("err-datos"); err.classList.add("hide");
+  S.talleActual = $("sel-talle").value ? +$("sel-talle").value : null;
+  const txt = $("inp-cm-rec").value.trim();
+  if (txt) {
+    const v = numero(txt);
+    if (!(v >= 6 && v <= 32)) {
+      err.textContent = "Los cm del pie tienen que estar entre 6 y 32 (ej: 15,5). Si no los sabés, dejalo vacío.";
+      err.classList.remove("hide");
+      return;
+    }
+    S.cmRecordado = v;
+  } else S.cmRecordado = null;
+  ir("metodo");
+}
 
-/* ---------- paso foto ---------- */
+/* ---------- sin medir: estimación ---------- */
+function toggleEstimado() {
+  const box = $("box-estimado");
+  if (!box.classList.contains("hide")) { box.classList.add("hide"); return; }
+  if (S.cmRecordado) {
+    const { talle } = calcularTalle(S.cmRecordado, S.tipoPie.plus, ajusteHorma);
+    box.innerHTML = `Con los <strong>${coma(S.cmRecordado)} cm</strong> que recordás, sería <strong>talle ${talle}</strong>.
+      Es aproximado: si esa medida tiene unos meses, el pie puede haber crecido. Para el talle exacto, volvé cuando puedas medir.`;
+  } else if (S.talleActual) {
+    box.innerHTML = `Si hoy usa el <strong>${S.talleActual}</strong>, probá el <strong>${S.talleActual}</strong>, o el
+      <strong>${S.talleActual + 1}</strong> si hace varios meses que lo usa. Cada marca calza distinto, así que para el talle exacto conviene medir.`;
+  } else if (!S.edad.talles) {
+    box.innerHTML = `Para <strong>${S.edad.label}</strong> el pie ya varía demasiado entre personas y
+      <strong>no podemos recomendar un talle sin medir</strong>. Volvé cuando puedas sacar la foto o medir con regla.`;
+  } else {
+    box.innerHTML = `Para <strong>${S.edad.label}</strong>, los talles más habituales son
+      <strong>${S.edad.talles[0]} y ${S.edad.talles[1]}</strong>. Es una orientación general:
+      para el talle exacto, volvé cuando puedas medir.`;
+  }
+  box.classList.remove("hide");
+}
+
+/* ---------- medida con regla ---------- */
+function medidaManual() {
+  const v = numero($("inp-manual").value);
+  $("err-manual").classList.add("hide");
+  if (!(v > 5 && v < 32)) {
+    $("err-manual").textContent = "Ingresá una medida válida entre 6 y 31 cm (ej: 15,3).";
+    $("err-manual").classList.remove("hide");
+    return;
+  }
+  S.medida = v; S.metodo = "regla"; S.estimada = false;
+  mostrarResultado();
+}
+
+/* ---------- foto ---------- */
 function cargarFoto(input) {
   const f = input.files && input.files[0];
   $("err-foto").classList.add("hide");
@@ -329,194 +415,46 @@ function cargarFoto(input) {
     $("err-foto").classList.remove("hide");
     return;
   }
-  S.imgURL = URL.createObjectURL(f);
   input.value = "";
-  ir("ajuste");
-}
-function medidaManual() {
-  const v = parseFloat($("inp-manual").value.replace(",", "."));
-  $("err-manual").classList.add("hide");
-  if (!(v > 5 && v < 32)) {
-    $("err-manual").textContent = "Ingresá una medida válida entre 6 y 31 cm (ej: 15,3).";
-    $("err-manual").classList.remove("hide");
-    return;
-  }
-  S.medida = v;
-  mostrarResultado();
-}
-function toggleEstimado() {
-  const box = $("box-estimado");
-  if (!box.classList.contains("hide")) { box.classList.add("hide"); return; }
-  if (!S.edad) { box.textContent = "Primero elegí la edad en el paso anterior."; }
-  else if (!S.edad.talles) {
-    box.innerHTML = `Para <strong>${S.edad.label}</strong> el pie ya varía demasiado entre personas y
-      <strong>no podemos recomendar un talle sin medir</strong>. Volvé cuando puedas sacar la foto o medir con regla.`;
-  } else {
-    box.innerHTML = `Para <strong>${S.edad.label}</strong>, los talles más habituales son
-      <strong>${S.edad.talles[0]} y ${S.edad.talles[1]}</strong>. Es una orientación general:
-      para el talle exacto, volvé cuando puedas sacar la foto.`;
-  }
-  box.classList.remove("hide");
-}
-
-/* ---------- cámara guiada (estilo Sizit) ---------- */
-const CAM = { stream: null, nivelOK: false, sensor: false, hojaOK: false, listo: false, timer: null, inicio: 0 };
-
-function beep(freq, dur) {
-  try {
-    const ac = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.value = freq; o.type = "sine";
-    g.gain.setValueAtTime(0.15, ac.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-    o.connect(g); g.connect(ac.destination);
-    o.start(); o.stop(ac.currentTime + dur);
-  } catch (e) {}
-}
-
-async function abrirCamara() {
-  // pedir permiso de orientación en iOS (requiere gesto del usuario)
-  try {
-    if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) {
-      await DeviceOrientationEvent.requestPermission().catch(() => {});
-    }
-  } catch (e) {}
-  try {
-    CAM.stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1920 } },
-      audio: false,
-    });
-  } catch (e) {
-    // sin permiso o sin soporte: caer al selector de cámara nativo
-    $("inp-cam-fallback").click();
-    return;
-  }
-  $("cam-video").srcObject = CAM.stream;
-  $("cam-modal").classList.remove("hide");
-  Object.assign(CAM, { nivelOK: false, sensor: false, hojaOK: false, listo: false, inicio: Date.now() });
-  $("cam-forzar").classList.add("hide");
-  actualizarCam();
-  window.addEventListener("deviceorientation", nivelHandler);
-  // si en 1,5 s no llegó ningún dato del sensor, no se exige el nivel
-  setTimeout(() => { if (!CAM.sensor) { $("nivel").style.display = "none"; actualizarCam(); } }, 1500);
-  // analizar la imagen de la cámara ~4 veces por segundo
-  CAM.timer = setInterval(analizarCuadro, 250);
-}
-
-function nivelHandler(e) {
-  if (e.beta == null || e.gamma == null) return;
-  CAM.sensor = true;
-  const b = e.beta, g = e.gamma; // teléfono plano mirando al piso: beta≈0, gamma≈0
-  const punto = $("nivel-punto");
-  const dx = Math.max(-24, Math.min(24, g * 1.6));
-  const dy = Math.max(-24, Math.min(24, b * 1.6));
-  punto.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-  const ok = Math.abs(b) < 10 && Math.abs(g) < 10;
-  punto.style.background = ok ? "#0F9D6B" : "#E5702A";
-  if (ok !== CAM.nivelOK) { CAM.nivelOK = ok; actualizarCam(); }
-}
-
-// toma un cuadro del video, busca la hoja y dibuja sus puntas sobre la pantalla
-function analizarCuadro() {
-  const v = $("cam-video");
-  if (!v.videoWidth) return;
-  const w = 160, h = Math.round(v.videoHeight / v.videoWidth * 160);
-  const c = analizarCuadro.c || (analizarCuadro.c = document.createElement("canvas"));
-  c.width = w; c.height = h;
-  const ctx = c.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(v, 0, 0, w, h);
-  const r = analizarHoja(ctx.getImageData(0, 0, w, h), w, h);
-  const ok = !!(r && r.ok);
-  if (ok !== CAM.hojaOK) { CAM.hojaOK = ok; actualizarCam(r); }
-  else if (!ok) actualizarCam(r);
-  dibujarPuntas(r, v, w, h);
-  // si en 12 s no logra detectar la hoja, ofrecer sacar igual
-  if (!ok && Date.now() - CAM.inicio > 12000) $("cam-forzar").classList.remove("hide");
-}
-
-function dibujarPuntas(r, v, w, h) {
-  const cv = $("cam-puntas"), box = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  cv.width = box.width * dpr; cv.height = box.height * dpr;
-  const ctx = cv.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, box.width, box.height);
-  if (!r || !r.corners) return;
-  // el video se muestra recortado (object-fit: cover): convertir coordenadas
-  const esc = Math.max(box.width / v.videoWidth, box.height / v.videoHeight);
-  const ox = (box.width - v.videoWidth * esc) / 2, oy = (box.height - v.videoHeight * esc) / 2;
-  const f = v.videoWidth / w;
-  const P = (p) => ({ x: ox + p.x * f * esc, y: oy + p.y * f * esc });
-  const col = r.ok ? "#2CA850" : "#E5402A";
-  ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.beginPath();
-  r.corners.forEach((p, i) => { const q = P(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
-  ctx.closePath(); ctx.stroke();
-  r.corners.forEach((p, i) => {
-    const q = P(p), malo = r.cortadas && r.cortadas[i];
-    ctx.beginPath(); ctx.arc(q.x, q.y, 11, 0, 7);
-    ctx.fillStyle = malo ? "#E5402A" : col; ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+  S.focal35 = null;
+  // la distancia focal de la cámara (si la foto la trae) mejora el cálculo de la 4ª punta
+  f.arrayBuffer().then((buf) => { S.focal35 = leerFocal35(buf); }).catch(() => {}).finally(() => {
+    S.imgURL = URL.createObjectURL(f);
+    ir("ajuste");
   });
 }
 
-// estado del botón y del cartel: verde solo con las 4 puntas a la vista y el teléfono derecho
-function actualizarCam(r) {
-  const nivel = CAM.nivelOK || !CAM.sensor;
-  const listo = CAM.hojaOK && nivel;
-  let msg;
-  if (!CAM.hojaOK) {
-    if (r && r.motivo === "cortada") msg = "Falta ver una punta de la hoja: alejá un poco el teléfono";
-    else if (r && r.motivo === "chica") msg = "Acercate un poco: la hoja se ve muy chica";
-    else msg = "Que se vean las 4 puntas de la hoja";
-  } else if (!nivel) msg = "Enderezá el teléfono sobre la hoja";
-  else msg = "¡Perfecto! Sacá la foto";
-  $("cam-hint").textContent = msg;
-  $("btn-capturar").classList.toggle("listo", listo);
-  if (listo && !CAM.listo) { beep(880, 0.12); if (navigator.vibrate) navigator.vibrate(60); }
-  CAM.listo = listo;
-}
-
-function capturarFoto(forzar) {
-  const video = $("cam-video");
-  if (!video.videoWidth) return;
-  if (forzar !== true) {
-    if (!CAM.hojaOK) {
-      // sin las 4 puntas no se saca: después no se pueden ubicar las cruces
-      beep(220, 0.2);
-      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
-      $("cam-hint").textContent = "Todavía no veo las 4 puntas de la hoja";
-      return;
+// Lee de los datos EXIF de un JPEG la distancia focal equivalente a 35 mm (etiqueta 0xA405).
+function leerFocal35(buf) {
+  try {
+    const v = new DataView(buf);
+    if (v.getUint16(0) !== 0xFFD8) return null;
+    let o = 2;
+    while (o + 4 < v.byteLength) {
+      const marca = v.getUint16(o), largo = v.getUint16(o + 2);
+      if (marca === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) { // "Exif"
+        const t = o + 10, le = v.getUint16(t) === 0x4949;
+        const u16 = (p) => v.getUint16(p, le), u32 = (p) => v.getUint32(p, le);
+        const buscar = (ifd, tag) => {
+          const n = u16(t + ifd);
+          for (let i = 0; i < n; i++) {
+            const e = t + ifd + 2 + i * 12;
+            if (u16(e) === tag) return e;
+          }
+          return null;
+        };
+        const pExif = buscar(u32(t + 4), 0x8769);
+        if (pExif == null) return null;
+        const e = buscar(u32(pExif + 8), 0xA405);
+        if (e == null) return null;
+        const val = u16(e + 8);
+        return val >= 12 && val <= 120 ? val : null;
+      }
+      if ((marca & 0xFF00) !== 0xFF00) return null;
+      o += 2 + largo;
     }
-    if (CAM.sensor && !CAM.nivelOK && !capturarFoto.avisado) {
-      // inclinado: avisar una vez, al segundo toque se saca igual
-      beep(220, 0.2);
-      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
-      $("cam-hint").textContent = "Ojo: el teléfono está inclinado. Enderezalo para más precisión.";
-      capturarFoto.avisado = true;
-      return;
-    }
-  }
-  capturarFoto.avisado = false;
-  const c = document.createElement("canvas");
-  c.width = video.videoWidth; c.height = video.videoHeight;
-  c.getContext("2d").drawImage(video, 0, 0);
-  beep(1320, 0.1);
-  if (navigator.vibrate) navigator.vibrate(40);
-  c.toBlob((blob) => {
-    if (!blob) return;
-    S.imgURL = URL.createObjectURL(blob);
-    cerrarCamara();
-    ir("ajuste");
-  }, "image/jpeg", 0.95);
-}
-
-function cerrarCamara() {
-  $("cam-modal").classList.add("hide");
-  window.removeEventListener("deviceorientation", nivelHandler);
-  clearInterval(CAM.timer); CAM.timer = null;
-  if (CAM.stream) { CAM.stream.getTracks().forEach((t) => t.stop()); CAM.stream = null; }
-  $("nivel").style.display = "";
-  $("btn-capturar").classList.remove("listo");
-  CAM.nivelOK = CAM.hojaOK = CAM.listo = false;
+  } catch (e) {}
+  return null;
 }
 
 /* ---------- homografía ---------- */
@@ -531,7 +469,7 @@ function solveHomography(src, dst) {
   for (let c = 0; c < n; c++) {
     let piv = c;
     for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
-    if (Math.abs(A[piv][c]) < 1e-12) return null;
+    if (Math.abs(A[piv][c]) < 1e-14) return null;
     [A[c], A[piv]] = [A[piv], A[c]];
     for (let r = 0; r < n; r++) {
       if (r === c) continue;
@@ -552,13 +490,86 @@ function invertH(H) {
   const D = f * g - d * i, E = a * i - c * g, F = c * d - a * f;
   const G = d * h - e * g, Hh = b * g - a * h, I = a * e - b * d;
   const det = a * A_ + b * D + c * G;
-  if (Math.abs(det) < 1e-12) return null;
+  if (Math.abs(det) < 1e-14) return null;
   return [A_, B, C, D, E, F, G, Hh, I].map((v) => v / det);
 }
 
-/* ---------- detección hoja / pie ---------- */
-// Busca la hoja: la mancha clara más grande de la imagen.
-// Devuelve sus 4 puntas y si está completa (ninguna punta cortada por el borde de la foto).
+/* ---------- 4ª punta estimada ---------- */
+// distancia focal en píxeles: la de la foto si la trae, si no la típica de un celular (26 mm equivalentes)
+function focalPx(img) {
+  const f35 = S.focal35 || 26;
+  return f35 * Math.hypot(img.width, img.height) / 43.27;
+}
+function esConvexo(P) {
+  let signo = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = P[i], b = P[(i + 1) % 4], c = P[(i + 2) % 4];
+    const z = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+    if (Math.abs(z) < 1e-12) return false;
+    if (!signo) signo = Math.sign(z); else if (Math.sign(z) !== signo) return false;
+  }
+  return true;
+}
+// Dadas 3 puntas marcadas, busca dónde tiene que estar la 4ª (índice idx) para que,
+// con esa cámara, la hoja sea un rectángulo real de 29,7 × 21 cm.
+function estimarCuarta(pts, idx, img) {
+  const f = focalPx(img), cx = img.width / 2, cy = img.height / 2;
+  const N = pts.map((p) => ({ x: (p.x - cx) / f, y: (p.y - cy) / f }));
+  const residuo = (q) => {
+    const P = N.slice(); P[idx] = q;
+    const H = solveHomography(PAPEL, P);
+    if (!H) return null;
+    // la hoja tiene que quedar entera delante de la cámara
+    const w = PAPEL.map((p) => H[6] * p.x + H[7] * p.y + H[8]);
+    if (!(w.every((v) => v > 0) || w.every((v) => v < 0))) return null;
+    const m1 = [H[0], H[3], H[6]], m2 = [H[1], H[4], H[7]];
+    const n1 = Math.hypot(...m1), n2 = Math.hypot(...m2);
+    if (!n1 || !n2) return null;
+    // bordes de la hoja perpendiculares y en la misma escala
+    return [(m1[0] * m2[0] + m1[1] * m2[1] + m1[2] * m2[2]) / (n1 * n2), (n1 - n2) / n1];
+  };
+  const suma = (a, b, c) => ({ x: a.x + c.x - b.x, y: a.y + c.y - b.y }); // a + c − b
+  const p0 = idx === 3 ? suma(N[0], N[1], N[2]) : suma(N[1], N[0], N[3]); // paralelogramo
+  const cerca = { x: N[1].x - N[0].x, y: N[1].y - N[0].y };
+  const prof = idx === 3 ? { x: N[2].x - N[1].x, y: N[2].y - N[1].y } : { x: N[3].x - N[0].x, y: N[3].y - N[0].y };
+  const inicios = [p0];
+  for (const s of [-0.15, 0.15]) {
+    inicios.push({ x: p0.x + s * cerca.x, y: p0.y + s * cerca.y });
+    inicios.push({ x: p0.x + s * prof.x, y: p0.y + s * prof.y });
+  }
+  let mejor = null;
+  for (const ini of inicios) {
+    let q = { ...ini }, r = residuo(q);
+    if (!r) continue;
+    let e = Math.hypot(...r);
+    for (let it = 0; it < 50 && e > 1e-12; it++) {
+      const h = 1e-7, rx = residuo({ x: q.x + h, y: q.y }), ry = residuo({ x: q.x, y: q.y + h });
+      if (!rx || !ry) break;
+      const J00 = (rx[0] - r[0]) / h, J01 = (ry[0] - r[0]) / h, J10 = (rx[1] - r[1]) / h, J11 = (ry[1] - r[1]) / h;
+      const det = J00 * J11 - J01 * J10;
+      if (Math.abs(det) < 1e-18) break;
+      const dx = -(J11 * r[0] - J01 * r[1]) / det, dy = -(-J10 * r[0] + J00 * r[1]) / det;
+      let t = 1, avanzo = false;
+      while (t > 1e-4) {
+        const qn = { x: q.x + t * dx, y: q.y + t * dy }, rn = residuo(qn);
+        if (rn && Math.hypot(...rn) < e) { q = qn; r = rn; e = Math.hypot(...rn); avanzo = true; break; }
+        t /= 2;
+      }
+      if (!avanzo) break;
+    }
+    const P = N.slice(); P[idx] = q;
+    if (e < 1e-4 && esConvexo(P)) {
+      // si hay más de una solución válida, la más parecida al paralelogramo
+      const d = Math.hypot(q.x - p0.x, q.y - p0.y);
+      if (!mejor || d < mejor.d - 1e-9) mejor = { q, d };
+    }
+  }
+  const q = mejor ? mejor.q : p0;
+  return { x: q.x * f + cx, y: q.y * f + cy, ok: !!mejor };
+}
+
+/* ---------- detección automática (punto de partida para las cruces) ---------- */
+// Busca la hoja: la mancha clara más grande de la imagen. Devuelve sus 4 extremos.
 function analizarHoja(data, w, h) {
   const d = data.data, n = w * h;
   let sum = 0, sum2 = 0;
@@ -570,7 +581,6 @@ function analizarHoja(data, w, h) {
   const mean = sum / n, std = Math.sqrt(Math.max(0, sum2 / n - mean * mean));
   // umbral alto: solo pasan píxeles claramente blancos (la hoja), no un piso claro
   const th = Math.min(240, Math.max(mean + std * 1.1, 190));
-  // mancha clara conectada más grande
   const lab = new Int32Array(n), pila = new Int32Array(n);
   let mejor = 0, mejorTam = 0, id = 0;
   for (let s0 = 0; s0 < n; s0++) {
@@ -587,61 +597,55 @@ function analizarHoja(data, w, h) {
     if (tam > mejorTam) { mejorTam = tam; mejor = id; }
   }
   if (!mejor || mejorTam < n * 0.02) return null;
-  // puntas = extremos de la mancha; también ver si la mancha toca el borde de la foto
-  let tl, tr, br, bl, vtl = Infinity, vtr = -Infinity, vbr = -Infinity, vbl = Infinity, enBorde = 0;
+  let tl, tr, br, bl, vtl = Infinity, vtr = -Infinity, vbr = -Infinity, vbl = Infinity;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (lab[y * w + x] !== mejor) continue;
-    if (x <= 1 || y <= 1 || x >= w - 2 || y >= h - 2) enBorde++;
     const s1 = x + y, df = x - y;
     if (s1 < vtl) { vtl = s1; tl = { x, y }; }
     if (s1 > vbr) { vbr = s1; br = { x, y }; }
     if (df > vtr) { vtr = df; tr = { x, y }; }
     if (df < vbl) { vbl = df; bl = { x, y }; }
   }
-  const corners = [tl, tr, br, bl];
-  const mg = Math.max(2, Math.round(Math.min(w, h) * 0.025));
-  const cortadas = corners.map((p) => p.x < mg || p.y < mg || p.x > w - 1 - mg || p.y > h - 1 - mg);
-  const area = Math.abs((tr.x - tl.x) * (bl.y - tl.y) - (bl.x - tl.x) * (tr.y - tl.y));
-  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const lados = [dist(tl, tr), dist(tr, br), dist(br, bl), dist(bl, tl)];
-  const largo = (lados[1] + lados[3]) / 2, ancho = (lados[0] + lados[2]) / 2;
-  const prop = Math.max(largo, ancho) / Math.max(1, Math.min(largo, ancho));
-  let motivo = null;
-  if (cortadas.some(Boolean) || enBorde > (w + h) * 0.04) motivo = "cortada";
-  else if (area < n * 0.06) motivo = "chica";
-  else if (prop < 1.1 || prop > 2.3 || Math.min(...lados) < 6) motivo = "forma";
-  return { corners, ok: !motivo, motivo, cortadas: motivo === "cortada" ? cortadas : null };
+  return { corners: [tl, tr, br, bl], area: mejorTam / n };
 }
 
-function detectSheet(data, w, h) {
-  const r = analizarHoja(data, w, h);
-  return r ? r.corners : null;
-}
-function detectFoot(ctx, imgW, imgH, Hinv) {
-  const step = 0.2;
-  const img = ctx.getImageData(0, 0, imgW, imgH).data;
-  const samples = [], lums = [];
-  for (let py = 1; py < A4.h - 1; py += step) for (let px = 1; px < A4.w - 1; px += step) {
-    const p = applyH(Hinv, px, py);
-    const xi = Math.round(p.x), yi = Math.round(p.y);
-    if (xi < 0 || yi < 0 || xi >= imgW || yi >= imgH) continue;
-    const idx = (yi * imgW + xi) * 4;
-    const L = 0.299 * img[idx] + 0.587 * img[idx + 1] + 0.114 * img[idx + 2];
-    samples.push({ px, py, L }); lums.push(L);
+// Con la hoja ubicada, busca lo oscuro sobre ella (pie y pierna) para proponer talón y punta.
+function detectarPie(img, Hpi) {
+  const W = 480, Hh = Math.round(img.height / img.width * 480), k = W / img.width;
+  const c = document.createElement("canvas"); c.width = W; c.height = Hh;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, W, Hh);
+  const d = ctx.getImageData(0, 0, W, Hh).data;
+  const pts = [], lums = [];
+  for (let y = 0.6; y < PAPEL_AN - 0.6; y += 0.25) for (let x = 0.6; x < PAPEL_LA - 0.6; x += 0.25) {
+    const p = applyH(Hpi, x, y), xi = Math.round(p.x * k), yi = Math.round(p.y * k);
+    if (xi < 0 || yi < 0 || xi >= W || yi >= Hh) continue;
+    const i = (yi * W + xi) * 4, L = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    pts.push({ x, y, L }); lums.push(L);
   }
-  if (!samples.length) return null;
+  if (pts.length < 200) return null;
   lums.sort((a, b) => a - b);
   const th = lums[Math.floor(lums.length / 2)] * 0.62;
-  const dark = samples.filter((s) => s.L < th);
-  if (dark.length < 40) return null;
-  let toe = dark[0], heel = dark[0];
-  for (const s of dark) { if (s.py < toe.py) toe = s; if (s.py > heel.py) heel = s; }
-  return { toe, heel };
+  const osc = pts.filter((p) => p.L < th);
+  const pie = osc.filter((p) => p.y > 3 && p.y < 13);   // franja donde apoya el pie
+  if (pie.length < 30) return null;
+  let min = pie[0], max = pie[0];
+  for (const p of pie) { if (p.x < min.x) min = p; if (p.x > max.x) max = p; }
+  // la pierna se proyecta hacia el fondo de la hoja, del lado del talón
+  const fondo = osc.filter((p) => p.y >= 13);
+  let talonIzq = true;
+  if (fondo.length > 15) {
+    const mx = fondo.reduce((s, p) => s + p.x, 0) / fondo.length;
+    talonIzq = Math.abs(mx - min.x) <= Math.abs(mx - max.x);
+  }
+  const ht = talonIzq ? min : max, tt = talonIzq ? max : min;
+  return { heel: applyH(Hpi, ht.x, ht.y), toe: applyH(Hpi, tt.x, tt.y) };
 }
 
-/* ---------- paso ajuste (canvas) ---------- */
-const AJ = { img: null, scale: 1, handles: null, drag: null, cm: null, lw: 0, lh: 0, listo: false };
-const PAD = 30; // margen en pantalla para que los puntos de las esquinas no queden pegados al borde
+/* ---------- ajuste de cruces ---------- */
+// corners: [A cercana izq, B cercana der, C lejana der, D lejana izq]. estIdx: la que se estima (o null)
+const AJ = { img: null, scale: 1, handles: null, drag: null, cm: null, lw: 0, lh: 0, listo: false, estIdx: 3, movidas: new Set() };
+const PAD = 30; // margen para que las cruces de las puntas no queden pegadas al borde
 
 function iniciarAjuste() {
   $("lbl-aviso").textContent = "Analizando la foto…";
@@ -650,59 +654,47 @@ function iniciarAjuste() {
   AJ.listo = false;
   const img = new Image();
   img.onload = () => {
-    AJ.img = img;
-    // detección de hoja en baja resolución
-    const dw = 240, dh = Math.round((img.height / img.width) * 240);
+    AJ.img = img; AJ.estIdx = 3; AJ.movidas = new Set();
+    const iw = img.width, ih = img.height;
+    const dw = 240, dh = Math.round(ih / iw * 240);
     const oc = document.createElement("canvas"); oc.width = dw; oc.height = dh;
     const octx = oc.getContext("2d", { willReadFrequently: true });
     octx.drawImage(img, 0, 0, dw, dh);
-    const corners = detectSheet(octx.getImageData(0, 0, dw, dh), dw, dh);
-    // validación de calidad: la hoja tiene que ocupar una parte razonable de la foto
-    let hojaOK = false;
-    if (corners) {
-      const [a, b2, c2, d2] = corners;
-      const area = Math.abs((b2.x - a.x) * (d2.y - a.y) - (d2.x - a.x) * (b2.y - a.y));
-      hojaOK = area > dw * dh * 0.06;
-    }
-    const f = img.width / dw;
-    let cs = corners ? corners.map((c) => ({ x: c.x * f, y: c.y * f })) : [
-      { x: img.width * .25, y: img.height * .1 }, { x: img.width * .75, y: img.height * .1 },
-      { x: img.width * .75, y: img.height * .9 }, { x: img.width * .25, y: img.height * .9 },
-    ];
-    // detección del pie en resolución media
-    let toe = { x: img.width * .5, y: img.height * .3 }, heel = { x: img.width * .5, y: img.height * .75 };
-    const bw = 480, bh = Math.round((img.height / img.width) * 480);
-    const bc = document.createElement("canvas"); bc.width = bw; bc.height = bh;
-    const bctx = bc.getContext("2d", { willReadFrequently: true });
-    bctx.drawImage(img, 0, 0, bw, bh);
-    const Hs = solveHomography(
-      cs.map((c) => ({ x: c.x / img.width * bw, y: c.y / img.height * bh })),
-      [{ x: 0, y: 0 }, { x: A4.w, y: 0 }, { x: A4.w, y: A4.h }, { x: 0, y: A4.h }]);
-    let detectado = false;
-    if (Hs) {
-      const HsInv = invertH(Hs);
-      const foot = HsInv && detectFoot(bctx, bw, bh, HsInv);
-      if (foot) {
-        const ti = applyH(HsInv, foot.toe.px, foot.toe.py);
-        const hi = applyH(HsInv, foot.heel.px, foot.heel.py);
-        toe = { x: ti.x / bw * img.width, y: ti.y / bh * img.height };
-        heel = { x: hi.x / bw * img.width, y: hi.y / bh * img.height };
-        detectado = true;
-      }
-    }
-    if (!hojaOK) {
-      $("lbl-aviso").innerHTML = "<b style='color:#B4551B'>La hoja no se distingue bien en esta foto.</b> Te conviene repetirla: hoja completa en el marco, sobre fondo oscuro y con buena luz. O ajustá las cruces a mano.";
+    const r = analizarHoja(octx.getImageData(0, 0, dw, dh), dw, dh);
+    const hojaOK = !!(r && r.area > 0.05);
+    let cs;
+    if (r) {
+      const k = iw / dw, [tl, tr, br, bl] = r.corners.map((p) => ({ x: p.x * k, y: p.y * k }));
+      cs = [bl, br, tr, tl];
     } else {
-      $("lbl-aviso").textContent = detectado
-        ? "Detección automática lista. Verificá y ajustá las cruces si hace falta."
-        : "Hoja detectada. Apuntá las cruces verde (talón) y naranja (punta) a mano.";
+      cs = [{ x: iw * .1, y: ih * .78 }, { x: iw * .9, y: ih * .78 }, { x: iw * .76, y: ih * .45 }, { x: iw * .24, y: ih * .45 }];
     }
-    AJ.handles = { corners: cs, toe, heel };
+    AJ.handles = { corners: cs, heel: { x: iw * .35, y: ih * .6 }, toe: { x: iw * .65, y: ih * .6 } };
+    recalcular();
+    const H = solveHomography(AJ.handles.corners, PAPEL), Hpi = H && invertH(H);
+    const pie = Hpi && detectarPie(img, Hpi);
+    if (pie) { AJ.handles.heel = pie.heel; AJ.handles.toe = pie.toe; }
+    else if (Hpi) { AJ.handles.heel = applyH(Hpi, 8, 9); AJ.handles.toe = applyH(Hpi, 22, 9); }
+    decidirLado();
+    recalcular();
+    $("lbl-aviso").innerHTML = !hojaOK
+      ? "<b style='color:#B4551B'>La hoja no se distingue bien en esta foto.</b> Podés repetirla (con buena luz y la hoja bien a la vista) o ubicar las cruces a mano."
+      : pie ? "Ya ubicamos las cruces automáticamente. Revisalas y corregí las que haga falta."
+            : "Encontramos la hoja. Ubicá vos las cruces del talón y de la punta.";
     AJ.listo = true;
     $("btn-entendido").disabled = false;
-    recalcular();
   };
   img.src = S.imgURL;
+}
+
+// la punta que se estima es la del fondo del lado del talón (la que tapa la pierna)
+function decidirLado() {
+  if (AJ.estIdx == null) return;
+  const h = AJ.handles, H = solveHomography(h.corners, PAPEL);
+  if (!H) return;
+  const t = applyH(H, h.toe.x, h.toe.y), he = applyH(H, h.heel.x, h.heel.y);
+  const quiero = he.x <= t.x ? 3 : 2;
+  if (quiero !== AJ.estIdx && !AJ.movidas.has(quiero)) { AJ.estIdx = quiero; recalcular(); }
 }
 
 // abre la foto a pantalla completa, escalada para ocupar todo el espacio disponible
@@ -710,6 +702,7 @@ function abrirAjusteFull() {
   if (!AJ.listo) return;
   $("aj-full").classList.remove("hide");
   document.body.style.overflow = "hidden";
+  actualizarHint();
   ajustarTamano();
 }
 function cerrarAjusteFull() {
@@ -730,44 +723,60 @@ function ajustarTamano() {
   dibujar();
 }
 window.addEventListener("resize", ajustarTamano);
+function actualizarHint() {
+  $("aj-hint").textContent = AJ.estIdx != null
+    ? "La cruz punteada se calcula sola. Si la ves en la foto, llevala a su lugar."
+    : "Usando las 4 puntas de la hoja";
+}
 
 function recalcular() {
   const h = AJ.handles;
-  const H = solveHomography(h.corners,
-    [{ x: 0, y: 0 }, { x: A4.w, y: 0 }, { x: A4.w, y: A4.h }, { x: 0, y: A4.h }]);
-  if (!H) { AJ.cm = null; } else {
-    const t = applyH(H, h.toe.x, h.toe.y), he = applyH(H, h.heel.x, h.heel.y);
-    AJ.cm = Math.round(Math.hypot(t.x - he.x, t.y - he.y) * 10) / 10;
+  if (AJ.estIdx != null) {
+    const e = estimarCuarta(h.corners, AJ.estIdx, AJ.img);
+    h.corners[AJ.estIdx] = { x: e.x, y: e.y };
   }
-  $("lbl-cm").textContent = AJ.cm != null ? AJ.cm.toFixed(1).replace(".", ",") + " cm" : "—";
+  const H = solveHomography(h.corners, PAPEL);
+  AJ.cm = null;
+  if (H) {
+    const t = applyH(H, h.toe.x, h.toe.y), he = applyH(H, h.heel.x, h.heel.y);
+    const cm = Math.hypot(t.x - he.x, t.y - he.y);
+    if (isFinite(cm)) AJ.cm = Math.round(cm * 10) / 10;
+  }
+  $("lbl-cm").textContent = AJ.cm != null ? coma(AJ.cm) + " cm" : "—";
   $("btn-confirmar").disabled = !(AJ.cm != null && AJ.cm > 6 && AJ.cm < 32);
 }
 
 function dibujar() {
   const cv = $("cv"), img = AJ.img, h = AJ.handles;
-  if (!img || !h) return;
+  if (!img || !h || !AJ.lw) return;
   const ctx = cv.getContext("2d");
   const dpr = cv.width / AJ.lw;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, AJ.lw, AJ.lh);
   ctx.drawImage(img, PAD, PAD, img.width * AJ.scale, img.height * AJ.scale);
   const P = (p) => ({ x: p.x * AJ.scale + PAD, y: p.y * AJ.scale + PAD });
-  // contorno de la hoja
-  ctx.beginPath();
-  h.corners.forEach((c, i) => { const p = P(c); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
-  ctx.closePath(); ctx.strokeStyle = "#2C63C8"; ctx.lineWidth = 2; ctx.stroke();
+  // contorno de la hoja (punteado en los lados que tocan la punta estimada)
+  for (let i = 0; i < 4; i++) {
+    const a = P(h.corners[i]), b = P(h.corners[(i + 1) % 4]);
+    const est = AJ.estIdx === i || AJ.estIdx === (i + 1) % 4;
+    ctx.setLineDash(est ? [7, 6] : []);
+    ctx.strokeStyle = "#2C63C8"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
   // línea talón-punta
   const t = P(h.toe), he = P(h.heel);
   ctx.beginPath(); ctx.moveTo(he.x, he.y); ctx.lineTo(t.x, t.y);
   ctx.strokeStyle = "#FFB020"; ctx.lineWidth = 2.5; ctx.stroke();
   // mira de cruz (deja el centro libre para ver el punto exacto)
-  const mira = (p, color, label) => {
+  const mira = (p, color, label, punteada) => {
     const R = 19, gap = 5;
-    // halo blanco para que la cruz se vea sobre cualquier fondo
+    ctx.setLineDash(punteada ? [5, 4] : []);
     ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 7); ctx.stroke();
     ctx.strokeStyle = color; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 7); ctx.stroke();
+    ctx.setLineDash([]);
     ctx.beginPath();
     ctx.moveTo(p.x - R - 4, p.y); ctx.lineTo(p.x - gap, p.y);
     ctx.moveTo(p.x + gap, p.y); ctx.lineTo(p.x + R + 4, p.y);
@@ -785,31 +794,27 @@ function dibujar() {
       ctx.fillStyle = color; ctx.fillText(label, lx, p.y + 5);
     }
   };
-  h.corners.forEach((c) => mira(P(c), "#2C63C8"));
+  h.corners.forEach((c, i) => mira(P(c), "#2C63C8", AJ.estIdx === i ? "estimada" : null, AJ.estIdx === i));
   mira(t, "#E5702A", "punta"); mira(he, "#0F9D6B", "talón");
 
-  // lupa mientras se arrastra un punto
   if (AJ.drag) {
     const activo = AJ.drag === "toe" ? h.toe : AJ.drag === "heel" ? h.heel : h.corners[+AJ.drag[1]];
     const color = AJ.drag === "toe" ? "#E5702A" : AJ.drag === "heel" ? "#0F9D6B" : "#2C63C8";
-    dibujarLupa(ctx, cv, P(activo), activo, color);
+    dibujarLupa(ctx, P(activo), activo, color);
   }
 }
 
-function dibujarLupa(ctx, cv, pantalla, imgPt, color) {
+function dibujarLupa(ctx, pantalla, imgPt, color) {
   const LR = 70, zoom = 2.8;
-  // ubicar la lupa arriba, del lado opuesto al punto; si el punto está arriba, la lupa va abajo
+  // la lupa va del lado opuesto al punto; si el punto está arriba, la lupa va abajo
   const cx = pantalla.x < AJ.lw / 2 ? AJ.lw - LR - 12 : LR + 12;
   const cy = pantalla.y < LR * 2 + 40 ? AJ.lh - LR - 12 : LR + 12;
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, LR, 0, 7); ctx.closePath();
   ctx.fillStyle = "#fff"; ctx.fill();
   ctx.clip();
-  // porción de imagen ampliada, centrada en el punto activo
   const srcW = (LR * 2) / zoom / AJ.scale;
-  const sx = imgPt.x - srcW / 2, sy = imgPt.y - srcW / 2;
-  ctx.drawImage(AJ.img, sx, sy, srcW, srcW, cx - LR, cy - LR, LR * 2, LR * 2);
-  // cruz en el centro de la lupa
+  ctx.drawImage(AJ.img, imgPt.x - srcW / 2, imgPt.y - srcW / 2, srcW, srcW, cx - LR, cy - LR, LR * 2, LR * 2);
   ctx.strokeStyle = color; ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(cx - LR, cy); ctx.lineTo(cx - 5, cy);
@@ -818,15 +823,12 @@ function dibujarLupa(ctx, cv, pantalla, imgPt, color) {
   ctx.moveTo(cx, cy + 5); ctx.lineTo(cx, cy + LR);
   ctx.stroke();
   ctx.restore();
-  // borde de la lupa
   ctx.strokeStyle = color; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(cx, cy, LR, 0, 7); ctx.stroke();
 }
 
 function evPos(e) {
-  const cv = $("cv");
-  const r = cv.getBoundingClientRect();
-  // el canvas se muestra a un ancho CSS distinto del interno: corregir por ese factor
+  const r = $("cv").getBoundingClientRect();
   const fx = AJ.lw / r.width, fy = AJ.lh / r.height;
   const cx = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * fx - PAD;
   const cy = ((e.touches ? e.touches[0].clientY : e.clientY) - r.top) * fy - PAD;
@@ -834,10 +836,8 @@ function evPos(e) {
 }
 function hitTest(x, y) {
   const h = AJ.handles; if (!h) return null;
-  const all = [
-    ...h.corners.map((c, i) => ({ k: "c" + i, p: c })),
-    { k: "toe", p: h.toe }, { k: "heel", p: h.heel },
-  ];
+  // talón y punta primero: si se superponen con una punta de la hoja, ganan ellos
+  const all = [{ k: "toe", p: h.toe }, { k: "heel", p: h.heel }, ...h.corners.map((c, i) => ({ k: "c" + i, p: c }))];
   let best = null, bd = 48 / AJ.scale;
   for (const a of all) {
     const d = Math.hypot(a.p.x - x, a.p.y - y);
@@ -846,11 +846,20 @@ function hitTest(x, y) {
   return best;
 }
 ["mousedown", "touchstart"].forEach((ev) => $("cv").addEventListener(ev, (e) => {
-  const p = evPos(e); const k = hitTest(p.x, p.y);
-  if (k) { AJ.drag = k; e.preventDefault(); dibujar(); }
+  const p = evPos(e), k = hitTest(p.x, p.y);
+  if (!k) return;
+  e.preventDefault();
+  AJ.drag = k;
+  if (k[0] === "c") {
+    const i = +k[1];
+    AJ.movidas.add(i);
+    if (AJ.estIdx === i) { AJ.estIdx = null; actualizarHint(); } // la movió: ahora es una punta real
+  }
+  dibujar();
 }, { passive: false }));
 ["mousemove", "touchmove"].forEach((ev) => $("cv").addEventListener(ev, (e) => {
-  if (!AJ.drag) return; e.preventDefault();
+  if (!AJ.drag) return;
+  e.preventDefault();
   const p = evPos(e);
   if (AJ.drag === "toe") AJ.handles.toe = p;
   else if (AJ.drag === "heel") AJ.handles.heel = p;
@@ -858,26 +867,62 @@ function hitTest(x, y) {
   recalcular(); dibujar();
 }, { passive: false }));
 ["mouseup", "mouseleave", "touchend", "touchcancel"].forEach((ev) => $("cv").addEventListener(ev, () => {
-  if (AJ.drag) { AJ.drag = null; dibujar(); }
+  if (!AJ.drag) return;
+  const eraPie = AJ.drag === "toe" || AJ.drag === "heel";
+  AJ.drag = null;
+  if (eraPie) { decidirLado(); actualizarHint(); }
+  recalcular(); dibujar();
 }));
 
-function confirmarMedida() { cerrarAjusteFull(); S.medida = AJ.cm; mostrarResultado(); }
+function confirmarMedida() {
+  cerrarAjusteFull();
+  S.medida = AJ.cm; S.metodo = "foto"; S.estimada = AJ.estIdx != null;
+  mostrarResultado();
+}
 
 /* ---------- resultado ---------- */
+// compara el resultado con lo que contaron (edad, talle actual, cm recordados)
+function chequeos(talle) {
+  const out = [];
+  if (S.talleActual) {
+    const a = S.talleActual, d = talle - a;
+    if (d < -1) out.push(`⚠️ Hoy usa el <b>${a}</b> y nos dio <b>${talle}</b>, más chico. Los pies no se achican: revisá que las cruces estén bien puestas (o puede que el ${a} le quede grande).`);
+    else if (d > 3) out.push(`⚠️ Hoy usa el <b>${a}</b> y nos dio <b>${talle}</b>: es un salto grande. Revisá que las cruces estén bien puestas.`);
+    else out.push(`✅ Hoy usa el <b>${a}</b>: el ${talle} tiene sentido (cada marca calza un poco distinto).`);
+  }
+  if (S.cmRecordado) {
+    const r = S.cmRecordado, d = S.medida - r;
+    if (d < -1) out.push(`⚠️ Recordabas <b>${coma(r)} cm</b> y medimos <b>${coma(S.medida)} cm</b>. Si esa medida es reciente, revisá las cruces.`);
+    else if (d > 2) out.push(`ℹ️ Recordabas <b>${coma(r)} cm</b> y medimos <b>${coma(S.medida)} cm</b>: creció, o la medida que recordás es de hace un tiempo.`);
+    else out.push(`✅ Coincide con los <b>${coma(r)} cm</b> que recordabas.`);
+  }
+  if (S.edad && S.edad.talles) {
+    const [a, b] = S.edad.talles;
+    if (talle < a - 3 || talle > b + 3) out.push(`⚠️ Para <b>${S.edad.label}</b> lo más común es talle ${a}–${b}. Puede pasar, pero revisá que las cruces estén bien puestas.`);
+    else out.push(`✅ Está dentro de lo habitual para ${S.edad.label}.`);
+  }
+  return out;
+}
+
 function mostrarResultado() {
   const { talle, total, fueraRango } = calcularTalle(S.medida, S.tipoPie.plus, ajusteHorma);
   $("lbl-talle").textContent = talle;
   $("warn-rango").classList.toggle("hide", !fueraRango);
   if (fueraRango) {
     $("warn-rango").innerHTML = talle > TALLE_MAX
-      ? `<b>¡Pie grande!</b> En MiniPasos tenemos calzado del ${TALLE_MIN} al ${TALLE_MAX}, así que este talle no lo vas a encontrar en la tienda. Si estabas midiendo a un chico, revisá que las cruces estén bien puestas.`
-      : `<b>¡Pie muy chiquito!</b> En MiniPasos tenemos calzado desde el talle ${TALLE_MIN}. Si estabas midiendo a un bebé, revisá que las cruces estén bien puestas o consultanos por WhatsApp.`;
+      ? `<b>¡Pie grande!</b> En MiniPasos tenemos calzado del ${TALLE_MIN} al ${TALLE_MAX}, así que este talle no lo vas a encontrar en la tienda. Si estabas midiendo a un chico, revisá la medida.`
+      : `<b>¡Pie muy chiquito!</b> En MiniPasos tenemos calzado desde el talle ${TALLE_MIN}. Si estabas midiendo a un bebé, revisá la medida o consultanos por WhatsApp.`;
   }
-  let det = `Pie medido: <strong>${S.medida.toFixed(1).replace(".", ",")} cm</strong><br>`;
-  det += `Plus por pie ${S.tipoPie.label.toLowerCase()}: <strong>+${S.tipoPie.plus.toFixed(1).replace(".", ",")} cm</strong><br>`;
-  if (ajusteHorma !== 0) det += `Ajuste por horma ${horma}: <strong>${ajusteHorma > 0 ? "+" : ""}${ajusteHorma.toFixed(1).replace(".", ",")} cm</strong><br>`;
-  det += `Largo total: <strong>${total.toFixed(1).replace(".", ",")} cm → talle ${talle}</strong>`;
+  const como = S.metodo === "regla" ? "con regla" : S.estimada ? "con foto, 4ª punta estimada" : "con foto";
+  let det = `Pie medido (${como}): <strong>${coma(S.medida)} cm</strong><br>`;
+  det += `Plus por pie ${S.tipoPie.label.toLowerCase()}: <strong>+${coma(S.tipoPie.plus)} cm</strong><br>`;
+  if (ajusteHorma !== 0) det += `Ajuste por horma ${horma}: <strong>${ajusteHorma > 0 ? "+" : ""}${coma(ajusteHorma)} cm</strong><br>`;
+  det += `Largo total: <strong>${coma(total)} cm → talle ${talle}</strong>`;
+  if (S.metodo === "foto" && S.estimada) det += `<br><span style="color:var(--gris-claro);font-size:12.5px">Con una punta estimada la precisión es de ±0,5 cm aprox.</span>`;
   $("box-detalle").innerHTML = det;
+  const ch = chequeos(talle);
+  $("box-checks").innerHTML = `<div class="t">Chequeo con tus datos</div>` + ch.map((c) => `<p>${c}</p>`).join("");
+  $("box-checks").classList.toggle("hide", !ch.length);
   const btn = $("btn-volver");
   if (returnUrl) {
     btn.textContent = fueraRango ? "Volver a la tienda" : `Volver a la tienda con mi talle ${talle}`;
@@ -887,16 +932,127 @@ function mostrarResultado() {
   // registro para estadísticas (en producción: reemplazar por POST al backend)
   console.log("MINIPASOS_REGISTRO", JSON.stringify({
     fecha: new Date().toISOString(), edad: S.edad?.label, tipoPie: S.tipoPie.id,
+    talleActual: S.talleActual, cmRecordado: S.cmRecordado,
+    metodo: S.metodo, puntaEstimada: S.estimada, focal35: S.focal35,
     medidaCm: S.medida, plus: S.tipoPie.plus, horma, ajusteHorma,
     totalCm: total, talle, producto: producto || null,
   }));
   ir("resultado");
 }
-function otraMedicion() { S.imgURL = null; S.medida = null; ir("foto"); }
+function otraMedicion() { S.imgURL = null; S.medida = null; ir("metodo"); }
 
-/* ---------- init ---------- */
+/* ---------- ilustraciones ---------- */
+const PIEL = "#F2C29C", PIEL_OSC = "#DDA47E", JEAN = "#5B7FB5";
+// pantalla del celular con la hoja en perspectiva y el pie de costado (dedos a la derecha)
+function escenaSVG(modo) {
+  const A = { x: 26, y: 240 }, B = { x: 194, y: 240 }, C = { x: 168, y: 150 }, D = { x: 76, y: 150 };
+  const talon = { x: 67, y: 195 }, punta = { x: 167, y: 194 };
+  let s = `<defs><clipPath id="pant-${modo}"><rect x="12" y="14" width="196" height="272" rx="16"/></clipPath></defs>
+  <rect x="3" y="3" width="214" height="294" rx="26" fill="#1C2B22"/>
+  <g clip-path="url(#pant-${modo})">
+    <rect x="12" y="14" width="196" height="272" fill="#C99E73"/>
+    <path d="M12 70 L208 64 M12 120 L208 112 M12 178 L208 168 M12 246 L208 236" stroke="#B58A5E" stroke-width="3"/>
+    <polygon points="${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y} ${D.x},${D.y}" fill="#FFFFFF" stroke="#EDEDED" stroke-width="1.5"/>
+    <ellipse cx="118" cy="197" rx="56" ry="5" fill="rgba(0,0,0,.13)"/>
+    <path d="M67 0 L105 0 L101 163 C114 168 128 173 142 178 C154 182 163 184 167 189 C169 194 165 196 159 196 L80 196 C67 196 60 188 62 178 C63 172 67 168 69 162 Z" fill="${PIEL}"/>
+    <path d="M101 163 C114 168 128 173 142 178" stroke="${PIEL_OSC}" stroke-width="1.5" fill="none"/>
+    <ellipse cx="162" cy="189" rx="4" ry="2.4" fill="#F9DCC8"/>
+    <rect x="56" y="0" width="58" height="46" rx="6" fill="${JEAN}"/>
+  </g>`;
+  if (modo === "ver") {
+    const ok = (p) => `<circle cx="${p.x}" cy="${p.y}" r="9" fill="#2CA850" stroke="#fff" stroke-width="2.5"/><path d="M${p.x - 4} ${p.y} l3 3 l5 -6" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += ok(A) + ok(B) + ok(C);
+    s += `<circle cx="${D.x}" cy="${D.y}" r="9" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/>
+      <text x="${D.x}" y="${D.y + 4}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="Nunito,sans-serif">?</text>`;
+  } else {
+    const cruz = (p, col, dash) => `<g stroke="${col}" stroke-width="2.2" fill="none">
+      <circle cx="${p.x}" cy="${p.y}" r="8" stroke="#fff" stroke-width="4"${dash ? ' stroke-dasharray="3 3"' : ""}/>
+      <circle cx="${p.x}" cy="${p.y}" r="8"${dash ? ' stroke-dasharray="3 3"' : ""}/>
+      <path d="M${p.x - 11} ${p.y} h7 M${p.x + 4} ${p.y} h7 M${p.x} ${p.y - 11} v7 M${p.x} ${p.y + 4} v7"/></g>`;
+    s += `<path d="M${talon.x} ${talon.y} L${punta.x} ${punta.y}" stroke="#FFB020" stroke-width="2.2" stroke-dasharray="5 4"/>`;
+    s += cruz(A, "#2C63C8") + cruz(B, "#2C63C8") + cruz(C, "#2C63C8") + cruz(D, "#2C63C8", true);
+    s += cruz(talon, "#0F9D6B") + cruz(punta, "#E5702A");
+  }
+  return s;
+}
+// huella del pie vista desde arriba (dedos hacia arriba, dedo gordo a la derecha)
+const PIE_FORMA = "M50 70 C42 70 40 61 41 52 C42 44 39 37 41 29 C43 22 48 20 53 21 C59 22 61 28 60 36 C59 44 62 51 61 59 C60 67 56 70 50 70 Z";
+const PIE_DEDOS = [[55.5, 14.5, 3.8], [48.5, 13.2, 2.6], [44, 14.8, 2.3], [40.6, 17.8, 2], [38.4, 21.6, 1.7]];
+const huella = (fill, stroke) => `<path d="${PIE_FORMA}" fill="${fill}" stroke="${stroke || "none"}" stroke-width="1.3"/>` +
+  PIE_DEDOS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke || "none"}" stroke-width="1.3"/>`).join("");
+// plano visto desde arriba: hoja, pie a medir (dedos a la derecha), otro pie atrás y el adulto del lado del dedo gordo
+function planoSVG() {
+  const txt = (x, y, t, extra = "") => `<text x="${x}" y="${y}" font-size="12" font-weight="700" fill="#4E6355" font-family="Nunito,sans-serif" ${extra}>${t}</text>`;
+  return `
+  <rect x="0" y="0" width="320" height="236" rx="14" fill="#EFE5D3"/>
+  <rect x="104" y="18" width="180" height="127" rx="2" fill="#fff" stroke="#CFC6B6" stroke-width="1.5"/>
+  ${txt(194, 34, "hoja A4", 'text-anchor="middle" fill="#9AA59E" font-size="11"')}
+  <g transform="translate(194 80) rotate(90) scale(1.75) translate(-50 -42)">${huella(PIEL)}</g>
+  <g transform="translate(52 114) rotate(90) scale(-1.4 1.4) translate(-50 -42)" opacity=".5">${huella(PIEL)}</g>
+  ${txt(52, 160, "otro pie,", 'text-anchor="middle"')}${txt(52, 174, "un paso atrás", 'text-anchor="middle"')}
+  <path d="M194 196 L194 124" stroke="#0E5A27" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M194 116 l-7 11 h14 z" fill="#0E5A27"/>
+  ${txt(202, 170, "≈ 50 cm")}
+  <rect x="176" y="198" width="36" height="20" rx="4" fill="#1C2B22"/>
+  <circle cx="206" cy="208" r="3" fill="#4E6355"/>
+  <text x="222" y="213" font-size="13" font-weight="800" fill="#17853B" font-family="Nunito,sans-serif">vos acá</text>
+  <text x="234" y="105" font-size="11" font-weight="700" fill="#E5702A" font-family="Nunito,sans-serif">dedo gordo</text>
+  <path d="M232 102 l-12 -2" stroke="#E5702A" stroke-width="1.5"/>`;
+}
+// postura vista desde atrás del chico: adulto agachado al costado, celular a 45° apuntando al pie
+function posturaSVG() {
+  return `
+  <rect x="0" y="168" width="300" height="32" fill="#E8DCC6"/>
+  <rect x="22" y="167" width="120" height="5" fill="#FFFFFF" stroke="#D9D9D9"/>
+  <path d="M70 18 L94 18 L96 148 C101 156 100 168 90 168 L74 168 C65 168 63 157 68 148 Z" fill="${PIEL}"/>
+  <rect x="60" y="4" width="46" height="40" rx="6" fill="${JEAN}"/>
+  <path d="M256 124 L232 148 L258 168" stroke="#30473A" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M248 122 L220 140 L240 168" stroke="#3C5848" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M244 76 Q232 98 236 126 L264 126 Q268 98 258 76 Q250 70 244 76 Z" fill="#17853B"/>
+  <path d="M244 84 L214 98 L186 92" stroke="${PIEL}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M244 84 L226 92" stroke="#17853B" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="250" cy="58" r="15" fill="${PIEL}"/>
+  <path d="M265 56 Q264 40 248 41 Q234 43 235 56 Q242 48 252 50 Q260 51 265 56 Z" fill="#5A3E2B"/>
+  <g transform="translate(180 88) rotate(45)"><rect x="-14" y="-4" width="28" height="8" rx="2" fill="#1C2B22"/></g>
+  <path d="M174 94 L106 162" stroke="#0E5A27" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M100 168 l3 -12 l9 9 z" fill="#0E5A27"/>
+  <path d="M146 168 A40 40 0 0 0 134.3 139.7" stroke="#E5702A" stroke-width="2.5" fill="none"/>
+  <text x="150" y="158" font-size="15" font-weight="800" fill="#E5702A" font-family="Nunito,sans-serif">45°</text>`;
+}
+// pasos para medir con lápiz y regla
+function pasosRegla() {
+  const hoja = `<rect x="22" y="4" width="56" height="70" rx="2" fill="#fff" stroke="#C9D6CB" stroke-width="1.5"/>`;
+  const pieForma = PIE_FORMA;
+  const pie = huella(PIEL);
+  const contorno = huella("none", "#17853B");
+  const lapiz = `<g transform="translate(61 38) rotate(-45)"><polygon points="0,0 7,-2.6 7,2.6" fill="#F2C29C"/><polygon points="0,0 2.6,-1 2.6,1" fill="#333"/><rect x="7" y="-2.6" width="24" height="5.2" fill="#F2E422" stroke="#C7B80F" stroke-width=".6"/><rect x="31" y="-2.6" width="4" height="5.2" fill="#E58FA0"/></g>`;
+  const ilus = [
+    hoja + pie,
+    hoja + pie + `<path d="${pieForma}" fill="none" stroke="#17853B" stroke-width="1.4" stroke-dasharray="40 200"/>` + lapiz +
+      `<text x="80" y="30" font-size="9" font-weight="800" fill="#E5702A" font-family="Nunito,sans-serif">45°</text>`,
+    hoja + contorno + `<path d="M50 70 L55.5 10.7" stroke="#E5702A" stroke-width="1.6" stroke-dasharray="3 2"/><circle cx="50" cy="70" r="2.2" fill="#0F9D6B"/><circle cx="55.5" cy="10.7" r="2.2" fill="#E5702A"/>`,
+    hoja + contorno + `<path d="M50 70 L55.5 10.7" stroke="#E5702A" stroke-width="1.6"/>
+      <g transform="translate(63 9)"><rect width="10" height="62" rx="1.5" fill="#F2E422" stroke="#C7B80F" stroke-width=".8"/>${
+      Array.from({ length: 12 }, (_, i) => `<path d="M0 ${3 + i * 5} h${i % 2 ? 3 : 5}" stroke="#0E5A27" stroke-width=".7"/>`).join("")}</g>`,
+  ];
+  const textos = [
+    "Poné la hoja en el piso y al peque <b>parado encima, descalzo</b>, con el peso en los dos pies.",
+    "Bordeá todo el pie con el <b>lápiz inclinado a 45°</b>: así la línea no queda ni muy afuera ni muy adentro.",
+    "Marcá el punto <b>más de atrás del talón</b> y la <b>punta del dedo más largo</b>, y unilos con una línea recta.",
+    "Medí esa línea con una regla y anotá los cm <b>con un decimal</b> (ej: 15,3).",
+  ];
+  $("pasos-regla").innerHTML = ilus.map((svg, i) =>
+    `<li><svg viewBox="0 0 100 78" aria-hidden="true">${svg}</svg><div><span class="n">${i + 1}</span>${textos[i]}</div></li>`).join("");
+}
+
+/* ---------- inicio ---------- */
 if (producto) { $("lbl-producto").textContent = "Estás midiendo para: " + producto; $("lbl-producto").classList.remove("hide"); }
-pintarChips(); pintarHuellas();
+pintarDatos(); pintarHuellas();
+$("ilus-ver").innerHTML = escenaSVG("ver");
+$("ilus-cruces").innerHTML = escenaSVG("cruces");
+$("ilus-postura").innerHTML = posturaSVG();
+$("ilus-plano").innerHTML = planoSVG();
+pasosRegla();
 </script>
 </body>
 </html>
