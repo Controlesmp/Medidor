@@ -53,6 +53,15 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
 .aviso-amar{background:#FFF7E3;border-radius:14px;padding:14px 16px;font-size:14px;color:#4A3200;line-height:1.6;margin-top:8px}
 .err{font-size:13px;color:#C0392B;margin:8px 0 0}
 /* --- visor de cámara guiado --- */
+/* --- ajuste a pantalla completa --- */
+#aj-full{position:fixed;inset:0;background:#0E1622;z-index:40;display:flex;flex-direction:column}
+.aj-top{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff}
+.aj-volver{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:26px;width:40px;height:40px;border-radius:50%;cursor:pointer;line-height:1}
+.aj-hint{flex:1;text-align:center;font-family:'Baloo 2',sans-serif;font-weight:700;font-size:15px}
+.aj-lienzo{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.aj-lienzo canvas{width:auto;border-radius:0}
+.aj-abajo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:#16233A}
+.aj-lbl{font-size:12px;color:#B9C6DA;margin-bottom:2px}
 #cam-modal{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
 #cam-video{flex:1;width:100%;object-fit:cover;background:#000}
 .cam-overlay{position:absolute;inset:0;pointer-events:none}
@@ -137,23 +146,32 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
   </section>
 
   <!-- PASO 4: AJUSTE -->
-  <section id="p-ajuste" class="card hide" style="padding:16px">
-    <h2 style="font-size:19px;margin-bottom:6px">Apuntá las cruces</h2>
-    <p class="txt" style="font-size:13px;color:var(--gris);margin:0 0 10px">
-      Poné el centro de cada <b style="color:var(--azul)">cruz azul</b> en una esquina de la hoja.
-      La <b style="color:#0F9D6B">verde</b> en el talón y la <b style="color:#E5702A">naranja</b> en la punta del dedo más largo.
-      Al arrastrar aparece una lupa para apuntar con precisión.
-    </p>
-    <p class="mini" id="lbl-aviso" style="margin:0 0 8px"></p>
-    <canvas id="cv"></canvas>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin:12px 0">
-      <div style="font-size:14px;color:#3B516B">Largo detectado:</div>
-      <div class="display" id="lbl-cm" style="font-size:24px;font-weight:800;color:var(--azul)">—</div>
-    </div>
-    <div class="fila">
-      <button class="btn btn-gris" style="flex:1;font-size:15px;padding:13px 0" onclick="ir('foto')">Repetir foto</button>
-      <button class="btn btn-primary" id="btn-confirmar" style="flex:2;padding:13px 0" disabled onclick="confirmarMedida()">Confirmar medida</button>
-    </div>
+  <section id="p-ajuste" class="card hide">
+    <h2>Ahora marcá 6 puntos</h2>
+    <p class="txt" style="margin:0 0 12px">En la pantalla siguiente vas a ver la foto grande con 6 cruces. Arrastrá cada una con el dedo hasta su lugar:</p>
+    <svg viewBox="0 0 220 190" style="width:62%;margin:0 auto 12px;display:block" aria-label="Dónde va cada cruz">
+      <rect x="60" y="12" width="100" height="141" rx="3" fill="#fff" stroke="#B9C6DA" stroke-width="2"/>
+      <ellipse cx="110" cy="100" rx="22" ry="42" fill="#F5C6A0"/>
+      <circle cx="98" cy="58" r="6" fill="#F5C6A0"/><circle cx="110" cy="55" r="6.5" fill="#F5C6A0"/><circle cx="122" cy="59" r="5" fill="#F5C6A0"/>
+      <g fill="none" stroke-width="2">
+        <g stroke="#2C63C8">
+          <circle cx="60" cy="12" r="7"/><circle cx="160" cy="12" r="7"/><circle cx="160" cy="153" r="7"/><circle cx="60" cy="153" r="7"/>
+        </g>
+        <circle cx="110" cy="49" r="7" stroke="#E5702A"/>
+        <circle cx="110" cy="141" r="7" stroke="#0F9D6B"/>
+        <line x1="110" y1="56" x2="110" y2="134" stroke="#FFB020" stroke-dasharray="4 3"/>
+      </g>
+      <text x="110" y="178" text-anchor="middle" font-size="11" fill="#51667F" font-family="Nunito,sans-serif">4 esquinas · talón · punta</text>
+    </svg>
+    <ul class="txt" style="margin:0 0 12px 18px;padding:0">
+      <li><b style="color:var(--azul)">4 cruces azules</b>: una en cada esquina de la hoja.</li>
+      <li><b style="color:#0F9D6B">Cruz verde</b>: en el talón (borde de atrás del pie).</li>
+      <li><b style="color:#E5702A">Cruz naranja</b>: en la punta del dedo más largo.</li>
+      <li>Mientras arrastrás aparece una <b>lupa</b> con el punto ampliado, para apuntar justo.</li>
+    </ul>
+    <div class="aviso-amar" id="lbl-aviso" style="margin:0 0 14px">Analizando la foto…</div>
+    <button class="btn btn-primary" id="btn-entendido" disabled onclick="abrirAjusteFull()" style="margin-bottom:8px">Entendido, marcar puntos</button>
+    <button class="btn btn-gris" style="font-size:15px;padding:12px 0" onclick="ir('foto')">Repetir foto</button>
   </section>
 
   <!-- PASO 5: RESULTADO -->
@@ -166,6 +184,23 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
     <button class="btn btn-yellow hide" id="btn-volver" style="margin-bottom:10px"></button>
     <button class="btn btn-gris" style="font-size:15px;padding:12px 0" onclick="otraMedicion()">Medir otro pie</button>
   </section>
+</div>
+
+<!-- AJUSTE A PANTALLA COMPLETA -->
+<div id="aj-full" class="hide">
+  <div class="aj-top">
+    <button class="aj-volver" onclick="cerrarAjusteFull()" aria-label="Volver a la explicación">‹</button>
+    <div class="aj-hint" id="aj-hint">Arrastrá cada cruz a su lugar</div>
+    <div style="width:40px"></div>
+  </div>
+  <div class="aj-lienzo" id="aj-lienzo"><canvas id="cv"></canvas></div>
+  <div class="aj-abajo">
+    <div>
+      <div class="aj-lbl">Largo del pie</div>
+      <div class="display" id="lbl-cm" style="font-size:28px;font-weight:800;color:#fff;line-height:1">—</div>
+    </div>
+    <button class="btn btn-yellow" id="btn-confirmar" disabled onclick="confirmarMedida()" style="width:auto;padding:13px 22px">Confirmar ✓</button>
+  </div>
 </div>
 
 <!-- VISOR DE CÁMARA GUIADO -->
@@ -507,16 +542,17 @@ function detectFoot(ctx, imgW, imgH, Hinv) {
 }
 
 /* ---------- paso ajuste (canvas) ---------- */
-const AJ = { img: null, scale: 1, handles: null, drag: null, cm: null };
+const AJ = { img: null, scale: 1, handles: null, drag: null, cm: null, lw: 0, lh: 0, listo: false };
 const PAD = 30; // margen en pantalla para que los puntos de las esquinas no queden pegados al borde
 
 function iniciarAjuste() {
   $("lbl-aviso").textContent = "Analizando la foto…";
   $("btn-confirmar").disabled = true;
+  $("btn-entendido").disabled = true;
+  AJ.listo = false;
   const img = new Image();
   img.onload = () => {
     AJ.img = img;
-    AJ.scale = (Math.min(430, window.innerWidth - 32) - PAD * 2) / img.width;
     // detección de hoja en baja resolución
     const dw = 240, dh = Math.round((img.height / img.width) * 240);
     const oc = document.createElement("canvas"); oc.width = dw; oc.height = dh;
@@ -564,10 +600,38 @@ function iniciarAjuste() {
         : "Hoja detectada. Apuntá las cruces verde (talón) y naranja (punta) a mano.";
     }
     AJ.handles = { corners: cs, toe, heel };
-    recalcular(); dibujar();
+    AJ.listo = true;
+    $("btn-entendido").disabled = false;
+    recalcular();
   };
   img.src = S.imgURL;
 }
+
+// abre la foto a pantalla completa, escalada para ocupar todo el espacio disponible
+function abrirAjusteFull() {
+  if (!AJ.listo) return;
+  $("aj-full").classList.remove("hide");
+  document.body.style.overflow = "hidden";
+  ajustarTamano();
+}
+function cerrarAjusteFull() {
+  $("aj-full").classList.add("hide");
+  document.body.style.overflow = "";
+}
+function ajustarTamano() {
+  if (!AJ.img || $("aj-full").classList.contains("hide")) return;
+  const caja = $("aj-lienzo").getBoundingClientRect();
+  const sw = (caja.width - PAD * 2) / AJ.img.width;
+  const sh = (caja.height - PAD * 2) / AJ.img.height;
+  AJ.scale = Math.max(0.01, Math.min(sw, sh));
+  AJ.lw = AJ.img.width * AJ.scale + PAD * 2;
+  AJ.lh = AJ.img.height * AJ.scale + PAD * 2;
+  const cv = $("cv"), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(AJ.lw * dpr); cv.height = Math.round(AJ.lh * dpr);
+  cv.style.width = AJ.lw + "px"; cv.style.height = AJ.lh + "px";
+  dibujar();
+}
+window.addEventListener("resize", ajustarTamano);
 
 function recalcular() {
   const h = AJ.handles;
@@ -584,10 +648,10 @@ function recalcular() {
 function dibujar() {
   const cv = $("cv"), img = AJ.img, h = AJ.handles;
   if (!img || !h) return;
-  cv.width = img.width * AJ.scale + PAD * 2;
-  cv.height = img.height * AJ.scale + PAD * 2;
   const ctx = cv.getContext("2d");
-  ctx.clearRect(0, 0, cv.width, cv.height);
+  const dpr = cv.width / AJ.lw;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, AJ.lw, AJ.lh);
   ctx.drawImage(img, PAD, PAD, img.width * AJ.scale, img.height * AJ.scale);
   const P = (p) => ({ x: p.x * AJ.scale + PAD, y: p.y * AJ.scale + PAD });
   // contorno de la hoja
@@ -600,8 +664,11 @@ function dibujar() {
   ctx.strokeStyle = "#FFB020"; ctx.lineWidth = 2.5; ctx.stroke();
   // mira de cruz (deja el centro libre para ver el punto exacto)
   const mira = (p, color, label) => {
-    const R = 15, gap = 4;
-    ctx.strokeStyle = color; ctx.lineWidth = 2;
+    const R = 19, gap = 5;
+    // halo blanco para que la cruz se vea sobre cualquier fondo
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 7); ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 7); ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(p.x - R - 4, p.y); ctx.lineTo(p.x - gap, p.y);
@@ -611,13 +678,13 @@ function dibujar() {
     ctx.stroke();
     ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p.x, p.y, 1.5, 0, 7); ctx.fill();
     if (label) {
-      ctx.font = "bold 12px Nunito,sans-serif";
+      ctx.font = "bold 14px Nunito,sans-serif";
       const tw = ctx.measureText(label).width;
       let lx = p.x + R + 8;
-      if (lx + tw > cv.width) lx = p.x - R - 8 - tw;
-      ctx.fillStyle = "rgba(255,255,255,.9)";
-      ctx.fillRect(lx - 3, p.y - 9, tw + 6, 18);
-      ctx.fillStyle = color; ctx.fillText(label, lx, p.y + 4);
+      if (lx + tw > AJ.lw) lx = p.x - R - 8 - tw;
+      ctx.fillStyle = "rgba(255,255,255,.92)";
+      ctx.fillRect(lx - 4, p.y - 11, tw + 8, 22);
+      ctx.fillStyle = color; ctx.fillText(label, lx, p.y + 5);
     }
   };
   h.corners.forEach((c) => mira(P(c), "#2C63C8"));
@@ -632,10 +699,10 @@ function dibujar() {
 }
 
 function dibujarLupa(ctx, cv, pantalla, imgPt, color) {
-  const LR = 56, zoom = 2.6;
-  // ubicar la lupa arriba, del lado opuesto al punto, para no quedar bajo el dedo
-  const cx = pantalla.x < cv.width / 2 ? cv.width - LR - 12 : LR + 12;
-  const cy = LR + 12;
+  const LR = 70, zoom = 2.8;
+  // ubicar la lupa arriba, del lado opuesto al punto; si el punto está arriba, la lupa va abajo
+  const cx = pantalla.x < AJ.lw / 2 ? AJ.lw - LR - 12 : LR + 12;
+  const cy = pantalla.y < LR * 2 + 40 ? AJ.lh - LR - 12 : LR + 12;
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, LR, 0, 7); ctx.closePath();
   ctx.fillStyle = "#fff"; ctx.fill();
@@ -662,7 +729,7 @@ function evPos(e) {
   const cv = $("cv");
   const r = cv.getBoundingClientRect();
   // el canvas se muestra a un ancho CSS distinto del interno: corregir por ese factor
-  const fx = cv.width / r.width, fy = cv.height / r.height;
+  const fx = AJ.lw / r.width, fy = AJ.lh / r.height;
   const cx = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * fx - PAD;
   const cy = ((e.touches ? e.touches[0].clientY : e.clientY) - r.top) * fy - PAD;
   return { x: cx / AJ.scale, y: cy / AJ.scale };
@@ -673,7 +740,7 @@ function hitTest(x, y) {
     ...h.corners.map((c, i) => ({ k: "c" + i, p: c })),
     { k: "toe", p: h.toe }, { k: "heel", p: h.heel },
   ];
-  let best = null, bd = 40 / AJ.scale;
+  let best = null, bd = 48 / AJ.scale;
   for (const a of all) {
     const d = Math.hypot(a.p.x - x, a.p.y - y);
     if (d < bd) { bd = d; best = a.k; }
@@ -682,7 +749,7 @@ function hitTest(x, y) {
 }
 ["mousedown", "touchstart"].forEach((ev) => $("cv").addEventListener(ev, (e) => {
   const p = evPos(e); const k = hitTest(p.x, p.y);
-  if (k) { AJ.drag = k; e.preventDefault(); }
+  if (k) { AJ.drag = k; e.preventDefault(); dibujar(); }
 }, { passive: false }));
 ["mousemove", "touchmove"].forEach((ev) => $("cv").addEventListener(ev, (e) => {
   if (!AJ.drag) return; e.preventDefault();
@@ -692,9 +759,11 @@ function hitTest(x, y) {
   else AJ.handles.corners[+AJ.drag[1]] = p;
   recalcular(); dibujar();
 }, { passive: false }));
-["mouseup", "mouseleave", "touchend"].forEach((ev) => $("cv").addEventListener(ev, () => AJ.drag = null));
+["mouseup", "mouseleave", "touchend", "touchcancel"].forEach((ev) => $("cv").addEventListener(ev, () => {
+  if (AJ.drag) { AJ.drag = null; dibujar(); }
+}));
 
-function confirmarMedida() { S.medida = AJ.cm; mostrarResultado(); }
+function confirmarMedida() { cerrarAjusteFull(); S.medida = AJ.cm; mostrarResultado(); }
 
 /* ---------- resultado ---------- */
 function mostrarResultado() {
