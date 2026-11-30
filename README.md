@@ -17,6 +17,7 @@ Pensada para la tienda online de **MiniPasos** (Tienda Nube) y para atención po
 - **Datos opcionales**: talle que usa ahora y cm que recuerdan. No cambian la medida: se usan para chequear el resultado, junto con la edad.
 - **Estimación sin medir**: según los cm recordados, el talle actual o la edad.
 - **Ajuste por horma** del artículo vía parámetro en el link y **botón de retorno** a la tienda.
+- **Conversor de talles** (aparte del medidor, desde la portada): de Europa, EE.UU. (niños C, niños grandes Y, mujer, hombre) y Reino Unido a talle argentino, y al revés, con tabla completa. Convierte pasando por el largo del pie; calibrado con tablas de Lacoste y New Balance.
 - **100 % en el navegador**: no sube fotos a ningún servidor.
 
 ---

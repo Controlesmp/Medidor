@@ -104,6 +104,17 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
 #btn-capturar.listo{background:#2CA850;box-shadow:0 0 0 6px rgba(44,168,80,.35)}
 #btn-capturar.rojo{background:#E5402A}
 #btn-capturar:active{transform:scale(.93)}
+/* conversor */
+.conv-res{background:var(--fondo);border-radius:16px;padding:16px;margin:16px 0 10px;text-align:center}
+.conv-res .ar{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:56px;line-height:1;color:var(--verde)}
+.conv-res .eq{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+.conv-res .eq span{background:#fff;border:1.5px solid var(--borde);border-radius:10px;padding:4px 9px;font-size:13px;font-weight:700;color:#2F4A37}
+.tabla-wrap{overflow-x:auto;margin:6px 0 4px;border:1px solid var(--borde);border-radius:12px}
+.tabla-conv{border-collapse:collapse;width:100%;font-size:12.5px;text-align:center;white-space:nowrap}
+.tabla-conv th{background:var(--verde);color:#fff;padding:7px 6px;font-weight:700;position:sticky;top:0}
+.tabla-conv td{padding:6px;border-top:1px solid var(--borde)}
+.tabla-conv tr:nth-child(even) td{background:#F6FAF5}
+.tabla-conv td:first-child{font-weight:800;color:var(--verde)}
 @media (prefers-reduced-motion:reduce){.btn,.chip,.opcion{transition:none}}
 </style>
 </head>
@@ -124,6 +135,27 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
     <p class="mini hide" id="lbl-producto"></p>
     <img src="img/portada.jpg" alt="Pie de un chico apoyado sobre una hoja A4" class="portada" width="768" height="680">
     <button class="btn btn-primary" onclick="ir('datos')">Empezar</button>
+    <button class="btn btn-link" onclick="ir('conversor')">🌎 ¿Tenés un talle de EE.UU. o Europa? Convertilo acá</button>
+  </section>
+
+  <!-- CONVERSOR DE TALLES -->
+  <section id="p-conversor" class="card hide">
+    <h2>Conversor de talles</h2>
+    <p class="txt" style="margin:0 0 14px">¿Tenés un talle de otro país? Elegilo y te decimos a cuánto equivale en Argentina.</p>
+    <div class="campo" style="margin-top:0">
+      <label for="conv-sis">Tengo un talle de</label>
+      <select id="conv-sis" onchange="convValores()" style="width:190px"></select>
+    </div>
+    <div class="campo">
+      <label for="conv-val">Talle</label>
+      <select id="conv-val" onchange="convCalcular()" style="width:190px"></select>
+    </div>
+    <div id="conv-res" class="conv-res"></div>
+    <p class="mini" style="margin:0 0 6px">Son equivalencias aproximadas: cada marca puede variar medio talle o uno. Para el talle justo, lo mejor es medir el pie.</p>
+    <button class="btn btn-link" onclick="convTabla()" id="btn-conv-tabla">Ver tabla completa</button>
+    <div id="conv-tabla" class="hide"></div>
+    <button class="btn btn-primary" style="margin:8px 0" onclick="ir('datos')">📏 Medir el pie</button>
+    <button class="btn btn-gris" style="font-size:15px;padding:12px 0" onclick="ir('inicio')">Volver</button>
   </section>
 
   <!-- DATOS -->
@@ -332,7 +364,7 @@ const S = {
   imgURL: null, focal35: null, medida: null, metodo: null, estimada: false,
 };
 // orden de cada pantalla para las huellitas de progreso
-const ORDEN = { inicio: 0, datos: 1, metodo: 2, foto: 3, regla: 3, ajuste: 4, resultado: 5 };
+const ORDEN = { inicio: 0, conversor: 0, datos: 1, metodo: 2, foto: 3, regla: 3, ajuste: 4, resultado: 5 };
 const $ = (id) => document.getElementById(id);
 const coma = (v, d = 1) => v.toFixed(d).replace(".", ",");
 const numero = (txt) => parseFloat(String(txt).trim().replace(",", "."));
@@ -1432,9 +1464,102 @@ function pasosRegla() {
     `<li><svg viewBox="0 0 100 78" aria-hidden="true">${svg}</svg><div><span class="n">${i + 1}</span>${textos[i]}</div></li>`).join("");
 }
 
+/* ---------- conversor de talles (aparte del medidor) ----------
+   Todo se convierte pasando por el largo del pie en cm.
+   AR = (pie + 1) × 1,5  (mismo criterio que el medidor)
+   Horma = pie + margen (≈1,8 cm en adultos, algo más en niños, calibrado con tablas de Lacoste y New Balance)
+   EU = 1,5 × horma · UK adulto = 3 × horma(pulg) − 25 · UK niño = 3 × horma(pulg) − 12
+   EE.UU.: niños = UK niño + 0,5 · niños grandes (Y) = UK adulto + 0,5 · hombre = UK + 1 · mujer = UK + 2,5 */
+const SISTEMAS = [
+  { id: "eu", label: "Europa (EU)" },
+  { id: "usc", label: "EE.UU. bebés y niños (C)" },
+  { id: "usy", label: "EE.UU. niños grandes (Y)" },
+  { id: "usm", label: "EE.UU. mujer" },
+  { id: "ush", label: "EE.UU. hombre" },
+  { id: "ukn", label: "Reino Unido niños" },
+  { id: "uka", label: "Reino Unido adultos" },
+  { id: "ar", label: "Argentina" },
+];
+const medio = (v) => Math.round(v * 2) / 2;
+function talles(cm) {
+  const margen = cm <= 20 ? 2.1 : cm >= 24 ? 1.8 : 2.1 - (cm - 20) * 0.075;
+  const hin = (cm + margen) / 2.54, ukn = 3 * hin - 12, uka = 3 * hin - 25;
+  return {
+    cm, ar: Math.round((cm + 1) * 1.5), eu: medio(1.5 * (cm + margen)),
+    ukn: ukn >= 0 && ukn <= 13.5 ? medio(ukn) : null, uka: uka >= 1 ? medio(uka) : null,
+    usc: ukn + 0.5 >= 0 && ukn + 0.5 <= 13.5 ? medio(ukn + 0.5) : null,
+    usy: uka + 0.5 >= 1 && uka + 0.5 <= 7 ? medio(uka + 0.5) : null,
+    ush: uka + 1 >= 3 ? medio(uka + 1) : null, usm: uka + 2.5 >= 4 ? medio(uka + 2.5) : null,
+  };
+}
+// tabla densa (cada 0,05 cm) para buscar en cualquier dirección
+const CONV = []; for (let cm = 8; cm <= 31.0001; cm += 0.05) CONV.push(talles(+cm.toFixed(2)));
+const fmtTalle = (v) => String(v).replace(".", ",");
+
+function pintarConversor() {
+  $("conv-sis").innerHTML = SISTEMAS.map((x) => `<option value="${x.id}">${x.label}</option>`).join("");
+  convValores();
+}
+function convValores() {
+  const sis = $("conv-sis").value;
+  let vals = [...new Set(CONV.map((f) => f[sis]).filter((v) => v != null))].sort((a, b) => a - b);
+  if (sis === "ar") vals = vals.filter((v) => v >= 15 && v <= 46);
+  if (sis === "eu") vals = vals.filter((v) => v >= 16 && v <= 48);
+  const previo = $("conv-val").value;
+  $("conv-val").innerHTML = vals.map((v) => `<option value="${v}">${fmtTalle(v)}${sis === "usc" ? " C" : sis === "usy" ? " Y" : ""}</option>`).join("");
+  // arrancar en un valor típico
+  const tipico = { eu: 30, usc: 10, usy: 3, usm: 7, ush: 8, ukn: 10, uka: 6, ar: 30 }[sis];
+  $("conv-val").value = vals.includes(+previo) ? previo : String(vals.reduce((a, b) => Math.abs(b - tipico) < Math.abs(a - tipico) ? b : a, vals[0]));
+  convCalcular();
+}
+function convCalcular() {
+  const sis = $("conv-sis").value, v = +$("conv-val").value;
+  const filas = CONV.filter((f) => f[sis] === v);
+  if (!filas.length) { $("conv-res").innerHTML = ""; return; }
+  const cm = filas.reduce((a, f) => a + f.cm, 0) / filas.length, t = talles(cm);
+  const eq = [];
+  if (sis !== "eu") eq.push(`EU ${fmtTalle(t.eu)}`);
+  if (t.usc != null && sis !== "usc") eq.push(`EE.UU. ${fmtTalle(t.usc)} C`);
+  if (t.usy != null && sis !== "usy") eq.push(`EE.UU. ${fmtTalle(t.usy)} Y`);
+  if (cm >= 20 && t.usm != null && sis !== "usm") eq.push(`EE.UU. mujer ${fmtTalle(t.usm)}`);
+  if (cm >= 20 && t.ush != null && sis !== "ush") eq.push(`EE.UU. hombre ${fmtTalle(t.ush)}`);
+  if (t.ukn != null && sis !== "ukn") eq.push(`UK ${fmtTalle(t.ukn)}`);
+  else if (t.uka != null && sis !== "uka" && sis !== "ukn") eq.push(`UK ${fmtTalle(t.uka)}`);
+  eq.push(`pie ≈ ${coma(cm)} cm`);
+  // si el talle elegido cae entre dos talles argentinos, se muestran los dos
+  const cuenta = new Map(); for (const f of filas) cuenta.set(f.ar, (cuenta.get(f.ar) || 0) + 1);
+  const ars = [...cuenta].filter(([, n]) => n / filas.length >= 0.3).map(([a]) => a).sort((a, b) => a - b);
+  const dos = sis !== "ar" && ars.length > 1;
+  const titulo = sis === "ar" ? "Tu talle argentino" : dos ? "En Argentina queda entre" : "En Argentina sería talle";
+  $("conv-res").innerHTML = `<div style="font-size:14px;color:var(--gris)">${titulo}</div>
+    <div class="ar">${dos ? ars.join(" y ") : t.ar}</div>
+    ${dos ? `<div class="mini" style="margin-top:4px">Si es para un chico que está creciendo, elegí el más grande.</div>` : ""}
+    <div class="eq">${eq.map((e) => `<span>${e}</span>`).join("")}</div>`;
+}
+function convTabla() {
+  const box = $("conv-tabla"), abierta = !box.classList.contains("hide");
+  box.classList.toggle("hide", abierta);
+  $("btn-conv-tabla").textContent = abierta ? "Ver tabla completa" : "Ocultar tabla";
+  if (abierta || box.innerHTML) return;
+  let filas = "";
+  for (let ar = 16; ar <= 46; ar++) {
+    // para cada columna, el valor más común entre los largos de pie que dan este talle argentino (igual que el conversor)
+    const rango = CONV.filter((f) => f.ar === ar);
+    const moda = (k) => {
+      const c = new Map(); for (const f of rango) if (f[k] != null) c.set(f[k], (c.get(f[k]) || 0) + 1);
+      let m = null, n = 0; for (const [v, k2] of c) if (k2 > n || (k2 === n && v < m)) { m = v; n = k2; } return m;
+    };
+    const t = { cm: rango.reduce((a, f) => a + f.cm, 0) / rango.length, eu: moda("eu"), usc: moda("usc"), usy: moda("usy"), usm: moda("usm"), ush: moda("ush"), ukn: moda("ukn"), uka: moda("uka") };
+    const us = t.usc != null ? `${fmtTalle(t.usc)} C` : t.usy != null ? `${fmtTalle(t.usy)} Y` : "—";
+    const adulto = ar >= 34;
+    filas += `<tr><td>${ar}</td><td>${fmtTalle(t.eu)}</td><td>${us}</td><td>${adulto && t.usm != null ? fmtTalle(t.usm) : "—"}</td><td>${adulto && t.ush != null ? fmtTalle(t.ush) : "—"}</td><td>${t.ukn != null ? fmtTalle(t.ukn) : fmtTalle(t.uka)}</td><td>${coma(t.cm)}</td></tr>`;
+  }
+  box.innerHTML = `<div class="tabla-wrap"><table class="tabla-conv"><thead><tr><th>AR</th><th>EU</th><th>EE.UU. niños</th><th>EE.UU. mujer</th><th>EE.UU. hombre</th><th>UK</th><th>Pie (cm)</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+}
+
 /* ---------- inicio ---------- */
 if (producto) { $("lbl-producto").textContent = "Estás midiendo para: " + producto; $("lbl-producto").classList.remove("hide"); }
-pintarDatos(); pintarHuellas();
+pintarDatos(); pintarHuellas(); pintarConversor();
 $("defs-globales").innerHTML = DEFS;
 $("ilus-ver").innerHTML = escenaSVG("ver");
 $("ilus-cruces").innerHTML = escenaSVG("cruces");
