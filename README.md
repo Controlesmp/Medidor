@@ -4,7 +4,7 @@ Web app para medir el pie de los chicos con una foto y recomendar el talle exact
 
 Pensada para la tienda online de **MiniPasos** (Tienda Nube) y para atención por WhatsApp: el cliente abre el link, mide el pie y vuelve a la tienda con su talle.
 
-🔗 **App en vivo:** https://controlesmp.github.io/medidor/
+🔗 **App en vivo:** https://controlesmp.github.io/Medidor/
 
 ---
 
@@ -59,7 +59,7 @@ Todos son opcionales:
 Ejemplo para WhatsApp:
 
 ```
-https://controlesmp.github.io/medidor/?horma=chica&producto=Zapatilla%20Kids&return_url=https://TUTIENDA.mitiendanube.com
+https://controlesmp.github.io/Medidor/?horma=chica&producto=Zapatilla%20Kids&return_url=https://TUTIENDA.mitiendanube.com
 ```
 
 (Los espacios en `producto` se escriben como `%20`.)
