@@ -38,6 +38,8 @@ body{font-family:'Nunito',system-ui,sans-serif;background:var(--fondo);color:var
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .logo{font-family:'Baloo 2',sans-serif;font-size:26px;font-weight:800;color:var(--azul)}
 .logo span{color:#FFB020}
+.logo-img{height:38px;width:auto;display:block}
+.portada{display:block;width:calc(100% + 44px);height:auto;max-height:280px;object-fit:cover;margin:18px -22px 18px}
 .huellas{display:flex;gap:5px}
 h2{font-family:'Baloo 2',sans-serif;font-size:20px;font-weight:800;margin:0 0 12px}
 .sub{font-size:14px;font-weight:700;margin:0 0 8px}
@@ -84,25 +86,18 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
 <body>
 <div class="wrap">
   <header>
-    <div class="logo">mini<span>pasos</span></div>
+    <img src="img/logo.png" alt="MiniPasos — Shoes &amp; Clothes" class="logo-img">
     <div class="huellas" id="huellas" aria-label="progreso"></div>
   </header>
 
   <!-- PASO 1: INICIO -->
-  <section id="p-inicio" class="card" style="text-align:center">
+  <section id="p-inicio" class="card" style="text-align:center;overflow:hidden">
     <div class="display" style="font-size:24px;font-weight:800;line-height:1.2">Medí el pie con una foto</div>
     <p class="txt" style="font-size:15px;color:var(--gris);margin:12px 0 4px">
       Solo necesitás una <strong>hoja A4</strong> y el celular. Te decimos el talle exacto en menos de un minuto.
     </p>
     <p class="mini hide" id="lbl-producto"></p>
-    <svg viewBox="0 0 200 150" style="width:70%;margin:14px auto;display:block" aria-label="Pie sobre hoja A4">
-      <rect x="55" y="8" width="90" height="127" rx="3" fill="#fff" stroke="#B9C6DA" stroke-width="2"/>
-      <ellipse cx="100" cy="88" rx="22" ry="42" fill="#F5C6A0"/>
-      <circle cx="86" cy="46" r="5" fill="#F5C6A0"/><circle cx="96" cy="42" r="6" fill="#F5C6A0"/>
-      <circle cx="107" cy="43" r="5.5" fill="#F5C6A0"/><circle cx="116" cy="47" r="4.5" fill="#F5C6A0"/>
-      <line x1="55" y1="131" x2="145" y2="131" stroke="#2C63C8" stroke-width="3"/>
-      <text x="100" y="147" text-anchor="middle" font-size="10" fill="#2C63C8" font-weight="700">talón contra el borde de abajo</text>
-    </svg>
+    <img src="img/portada.jpg" alt="Pie de un chico apoyado sobre una hoja A4" class="portada" width="768" height="680">
     <button class="btn btn-primary" onclick="ir('datos')">Empezar</button>
   </section>
 
