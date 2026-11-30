@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Minipasos — Medidor de talle</title>
+<meta name="description" content="Medí el pie de tu peque con una foto y una hoja A4. Te decimos el talle exacto en menos de un minuto.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MiniPasos">
+<meta property="og:title" content="📏 Medí el pie de tu peque — MiniPasos">
+<meta property="og:description" content="Con una foto y una hoja A4 te decimos el talle exacto en menos de un minuto.">
+<meta property="og:image" content="https://controlesmp.github.io/Medidor/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2C63C8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -219,7 +229,8 @@ const HORMAS = { chica: 0.5, normal: 0, grande: -0.5 };
 const params = new URLSearchParams(location.search);
 const horma = (params.get("horma") || "normal").toLowerCase();
 const ajusteHorma = HORMAS[horma] ?? 0;
-const returnUrl = params.get("return_url");
+// por defecto vuelve a la tienda; se puede pisar con ?return_url=...
+const returnUrl = params.get("return_url") || "https://minipasos.com.ar";
 const producto = params.get("producto");
 
 const S = { paso: "inicio", edad: null, tipoPie: null, imgURL: null, medida: null };
