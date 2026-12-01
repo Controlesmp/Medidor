@@ -12,7 +12,7 @@ Pensada para la tienda online de **MiniPasos** (Tienda Nube) y para atención po
 
 - **Foto de costado**: el pie va en el medio de una hoja A4 y se saca una foto bastante desde arriba (unos 60°) desde el lado del dedo gordo, con una cámara que guía la distancia (marco, avisos y bip).
 - **3 puntas + 1 estimada**: se marcan las 2 puntas de la hoja más cercanas y la de atrás del lado de los dedos; la que tapa la pierna se calcula sola (usando la distancia focal que guarda la foto, o la típica de un celular). Si se ve, se puede ajustar y la medida usa las 4.
-- **Ajuste a pantalla completa** con cruces y lupa de precisión.
+- **Ajuste a pantalla completa** con cruces, escuadras y lupa de precisión. Zoom libre: pellizcar para acercar/alejar, arrastrar la foto para moverla, botones + / − y "Encuadrar hoja".
 - **Medición con lápiz y regla**: placa de 4 pasos (contorno con el lápiz a 45°) y carga de los cm.
 - **Datos opcionales**: talle que usa ahora y cm que recuerdan. No cambian la medida: se usan para chequear el resultado, junto con la edad.
 - **Estimación sin medir**: según los cm recordados, el talle actual o la edad.

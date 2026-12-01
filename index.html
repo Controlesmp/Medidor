@@ -85,10 +85,12 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
 #aj-full{position:fixed;inset:0;background:#0B1A10;z-index:40;display:flex;flex-direction:column}
 .aj-top{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff}
 .aj-volver{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:26px;width:40px;height:40px;border-radius:50%;cursor:pointer;line-height:1;flex:none}
-.aj-zoom{background:rgba(255,255,255,.15);border:none;color:#fff;font-family:'Nunito',sans-serif;font-weight:700;font-size:12.5px;padding:0 12px;height:34px;border-radius:17px;cursor:pointer;flex:none}
 .aj-hint{flex:1;text-align:center;font-family:'Nunito',sans-serif;font-weight:700;font-size:13.5px;line-height:1.3}
-.aj-lienzo{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.aj-lienzo canvas{width:auto;border-radius:0}
+.aj-lienzo{flex:1;min-height:0;position:relative;overflow:hidden}
+.aj-lienzo canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+.aj-ctrl{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
+.aj-ctrl button{min-width:46px;height:46px;border-radius:23px;border:none;background:rgba(255,255,255,.9);color:#12301C;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:24px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.aj-ctrl button.ancho{font-size:14px;padding:0 14px;font-family:'Nunito',sans-serif}
 .aj-abajo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:#12301C}
 .aj-lbl{font-size:12px;color:#BFD6C4;margin-bottom:2px}
 /* cámara con guía */
@@ -295,9 +297,16 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
   <div class="aj-top">
     <button class="aj-volver" onclick="cerrarAjusteFull()" aria-label="Volver a la explicación">‹</button>
     <div class="aj-hint" id="aj-hint">Arrastrá cada cruz a su lugar</div>
-    <button class="aj-zoom" id="aj-zoom" onclick="alternarVista()">Ver todo</button>
+    <div style="width:40px;flex:none"></div>
   </div>
-  <div class="aj-lienzo" id="aj-lienzo"><canvas id="cv"></canvas></div>
+  <div class="aj-lienzo" id="aj-lienzo">
+    <canvas id="cv"></canvas>
+    <div class="aj-ctrl">
+      <button onclick="encuadrarHoja(); dibujar()" class="ancho">Encuadrar hoja</button>
+      <button onclick="zoomBoton(1 / 1.4)" aria-label="Alejar">−</button>
+      <button onclick="zoomBoton(1.4)" aria-label="Acercar">+</button>
+    </div>
+  </div>
   <div class="aj-abajo">
     <div>
       <div class="aj-lbl">Largo del pie</div>
@@ -897,24 +906,39 @@ function detectarPie(img, Hpi, umbral) {
 // corners: [A cercana izq, B cercana der, C lejana der, D lejana izq]. estIdx: la que se estima (o null)
 const AJ = { img: null, scale: 1, handles: null, drag: null, cm: null, lw: 0, lh: 0, listo: false, estIdx: 3, movidas: new Set() };
 const PAD = 30; // margen para que las cruces de las puntas no queden pegadas al borde
-// parte de la foto que se ve al marcar: por defecto, un zoom sobre la hoja (sin lo que sobra a los costados)
-AJ.vista = { x: 0, y: 0, w: 1, h: 1 }; AJ.verTodo = false;
-function calcularVista() {
-  const iw = AJ.img.width, ih = AJ.img.height, h = AJ.handles;
-  if (AJ.verTodo) { AJ.vista = { x: 0, y: 0, w: iw, h: ih }; return; }
-  const pts = [...h.corners, h.heel, h.toe];
+// vista libre de la foto al marcar: pantalla = imagen × s + (tx, ty). Se ajusta con pellizco, arrastre o botones.
+AJ.v = { s: 1, tx: 0, ty: 0 };
+const aPantalla = (p) => ({ x: p.x * AJ.v.s + AJ.v.tx, y: p.y * AJ.v.s + AJ.v.ty });
+const aImagen = (q) => ({ x: (q.x - AJ.v.tx) / AJ.v.s, y: (q.y - AJ.v.ty) / AJ.v.s });
+function limitesZoom() {
+  const entera = Math.min(AJ.lw / AJ.img.width, AJ.lh / AJ.img.height);
+  return [entera * 0.6, entera * 12];
+}
+function fijarEscala(s2) {
+  const [mn, mx] = limitesZoom();
+  AJ.v.s = Math.max(mn, Math.min(mx, s2)); AJ.scale = AJ.v.s;
+}
+function encuadrar(x0, y0, x1, y1) {
+  const m = 20;
+  fijarEscala(Math.min((AJ.lw - 2 * m) / Math.max(1, x1 - x0), (AJ.lh - 2 * m) / Math.max(1, y1 - y0)));
+  AJ.v.tx = AJ.lw / 2 - AJ.v.s * (x0 + x1) / 2;
+  AJ.v.ty = AJ.lh / 2 - AJ.v.s * (y0 + y1) / 2;
+}
+// la hoja entera (4 puntas, talón y punta) con margen alrededor
+function encuadrarHoja() {
+  const h = AJ.handles, pts = [...h.corners, h.heel, h.toe];
   let x0 = Math.min(...pts.map((p) => p.x)), x1 = Math.max(...pts.map((p) => p.x));
   let y0 = Math.min(...pts.map((p) => p.y)), y1 = Math.max(...pts.map((p) => p.y));
-  const m = Math.max(x1 - x0, y1 - y0) * 0.08;   // un poco de aire alrededor
-  x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(iw, x1 + m); y1 = Math.min(ih, y1 + m);
-  if (x1 - x0 < iw * 0.15 || y1 - y0 < ih * 0.15) { AJ.vista = { x: 0, y: 0, w: iw, h: ih }; return; }
-  AJ.vista = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  const m = Math.max(x1 - x0, y1 - y0) * 0.15;
+  encuadrar(x0 - m, y0 - m, x1 + m, y1 + m);
 }
-function alternarVista() {
-  AJ.verTodo = !AJ.verTodo;
-  $("aj-zoom").textContent = AJ.verTodo ? "Acercar" : "Ver todo";
-  calcularVista(); ajustarTamano();
+// zoom manteniendo fijo el punto de la pantalla (px, py)
+function zoomEn(px, py, factor) {
+  const ip = aImagen({ x: px, y: py });
+  fijarEscala(AJ.v.s * factor);
+  AJ.v.tx = px - ip.x * AJ.v.s; AJ.v.ty = py - ip.y * AJ.v.s;
 }
+function zoomBoton(f) { zoomEn(AJ.lw / 2, AJ.lh / 2, f); dibujar(); }
 
 function iniciarAjuste() {
   $("lbl-aviso").textContent = "Analizando la foto…";
@@ -971,34 +995,27 @@ function abrirAjusteFull() {
   if (!AJ.listo) return;
   $("aj-full").classList.remove("hide");
   document.body.style.overflow = "hidden";
-  AJ.verTodo = false; $("aj-zoom").textContent = "Ver todo";
-  calcularVista();
   actualizarHint();
-  ajustarTamano();
+  ajustarTamano(true);
 }
 function cerrarAjusteFull() {
   $("aj-full").classList.add("hide");
   document.body.style.overflow = "";
 }
-function ajustarTamano() {
+function ajustarTamano(encuadre) {
   if (!AJ.img || $("aj-full").classList.contains("hide")) return;
-  const caja = $("aj-lienzo").getBoundingClientRect();
-  const V = AJ.vista;
-  const sw = (caja.width - PAD * 2) / V.w;
-  const sh = (caja.height - PAD * 2) / V.h;
-  AJ.scale = Math.max(0.01, Math.min(sw, sh));
-  AJ.lw = V.w * AJ.scale + PAD * 2;
-  AJ.lh = V.h * AJ.scale + PAD * 2;
-  const cv = $("cv"), dpr = window.devicePixelRatio || 1;
+  const caja = $("aj-lienzo").getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  AJ.lw = caja.width; AJ.lh = caja.height;
+  const cv = $("cv");
   cv.width = Math.round(AJ.lw * dpr); cv.height = Math.round(AJ.lh * dpr);
-  cv.style.width = AJ.lw + "px"; cv.style.height = AJ.lh + "px";
+  if (encuadre === true) encuadrarHoja(); else fijarEscala(AJ.v.s);
   dibujar();
 }
-window.addEventListener("resize", ajustarTamano);
+window.addEventListener("resize", () => ajustarTamano(false));
 function actualizarHint() {
   $("aj-hint").textContent = AJ.estIdx != null
-    ? "Apoyá las escuadras contra el talón y la punta. La cruz punteada se calcula sola."
-    : "Apoyá las escuadras contra el talón y la punta del dedo";
+    ? "Apoyá las escuadras en el talón y la punta. Pellizcá la foto para acercarla."
+    : "Apoyá las escuadras en el talón y la punta. Pellizcá la foto para acercarla.";
 }
 
 // Posición de la cámara respecto de la hoja (a partir de las 4 puntas y la distancia focal).
@@ -1059,10 +1076,9 @@ function dibujar() {
   const ctx = cv.getContext("2d");
   const dpr = cv.width / AJ.lw;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, AJ.lw, AJ.lh);
-  const V = AJ.vista;
-  ctx.drawImage(img, V.x, V.y, V.w, V.h, PAD, PAD, V.w * AJ.scale, V.h * AJ.scale);
-  const P = (p) => ({ x: (p.x - V.x) * AJ.scale + PAD, y: (p.y - V.y) * AJ.scale + PAD });
+  ctx.fillStyle = "#0B1A10"; ctx.fillRect(0, 0, AJ.lw, AJ.lh);
+  ctx.drawImage(img, AJ.v.tx, AJ.v.ty, img.width * AJ.v.s, img.height * AJ.v.s);
+  const P = aPantalla;
   // contorno de la hoja (punteado en los lados que tocan la punta estimada)
   for (let i = 0; i < 4; i++) {
     const a = P(h.corners[i]), b = P(h.corners[(i + 1) % 4]);
@@ -1171,12 +1187,9 @@ function dibujarLupa(ctx, pantalla, imgPt, color, L) {
   ctx.beginPath(); ctx.arc(cx, cy, LR, 0, 7); ctx.stroke();
 }
 
-function evPos(e) {
+function enLienzo(e) {
   const r = $("cv").getBoundingClientRect();
-  const fx = AJ.lw / r.width, fy = AJ.lh / r.height;
-  const cx = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * fx - PAD;
-  const cy = ((e.touches ? e.touches[0].clientY : e.clientY) - r.top) * fy - PAD;
-  return { x: cx / AJ.scale + AJ.vista.x, y: cy / AJ.scale + AJ.vista.y };
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
 }
 function distSeg(p, a, b) {
   const vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy;
@@ -1199,10 +1212,8 @@ function hitTest(x, y) {
   }
   return best;
 }
-["mousedown", "touchstart"].forEach((ev) => $("cv").addEventListener(ev, (e) => {
-  const p = evPos(e), k = hitTest(p.x, p.y);
-  if (!k) return;
-  e.preventDefault();
+AJ.dedos = new Map(); AJ.gesto = null;
+function empezarMarca(k, p) {
   AJ.drag = k;
   // se arrastra sin que el punto salte al dedo: se mantiene la distancia del toque
   const actual = k === "toe" ? AJ.handles.toe : k === "heel" ? AJ.handles.heel : AJ.handles.corners[+k[1]];
@@ -1212,24 +1223,73 @@ function hitTest(x, y) {
     AJ.movidas.add(i);
     if (AJ.estIdx === i) { AJ.estIdx = null; actualizarHint(); } // la movió: ahora es una punta real
   }
-  dibujar();
-}, { passive: false }));
-["mousemove", "touchmove"].forEach((ev) => $("cv").addEventListener(ev, (e) => {
-  if (!AJ.drag) return;
-  e.preventDefault();
-  const q = evPos(e), p = { x: q.x + AJ.off.x, y: q.y + AJ.off.y };
-  if (AJ.drag === "toe") AJ.handles.toe = p;
-  else if (AJ.drag === "heel") AJ.handles.heel = p;
-  else AJ.handles.corners[+AJ.drag[1]] = p;
-  recalcular(); dibujar();
-}, { passive: false }));
-["mouseup", "mouseleave", "touchend", "touchcancel"].forEach((ev) => $("cv").addEventListener(ev, () => {
+}
+function terminarMarca() {
   if (!AJ.drag) return;
   const eraPie = AJ.drag === "toe" || AJ.drag === "heel";
   AJ.drag = null;
   if (eraPie) { decidirLado(); actualizarHint(); }
-  recalcular(); dibujar();
-}));
+  recalcular();
+}
+function empezarPellizco() {
+  const [a, b] = [...AJ.dedos.values()];
+  AJ.gesto = "pellizco";
+  AJ.g0 = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, s: AJ.v.s, tx: AJ.v.tx, ty: AJ.v.ty };
+}
+function empezarMover(q) { AJ.gesto = "mover"; AJ.g0 = { q, tx: AJ.v.tx, ty: AJ.v.ty }; }
+const cvEl = $("cv");
+cvEl.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  try { cvEl.setPointerCapture(e.pointerId); } catch (err) {}
+  const q = enLienzo(e);
+  AJ.dedos.set(e.pointerId, q);
+  if (AJ.dedos.size === 1) {
+    const p = aImagen(q), k = hitTest(p.x, p.y);
+    if (k) { AJ.gesto = "marca"; empezarMarca(k, p); }
+    else empezarMover(q);
+  } else if (AJ.dedos.size === 2) {
+    terminarMarca();       // con dos dedos, siempre es zoom
+    empezarPellizco();
+  }
+  dibujar();
+});
+cvEl.addEventListener("pointermove", (e) => {
+  if (!AJ.dedos.has(e.pointerId)) return;
+  e.preventDefault();
+  const q = enLienzo(e);
+  AJ.dedos.set(e.pointerId, q);
+  if (AJ.gesto === "marca" && AJ.drag) {
+    const pi = aImagen(q), p = { x: pi.x + AJ.off.x, y: pi.y + AJ.off.y };
+    if (AJ.drag === "toe") AJ.handles.toe = p;
+    else if (AJ.drag === "heel") AJ.handles.heel = p;
+    else AJ.handles.corners[+AJ.drag[1]] = p;
+    recalcular();
+  } else if (AJ.gesto === "mover") {
+    AJ.v.tx = AJ.g0.tx + q.x - AJ.g0.q.x; AJ.v.ty = AJ.g0.ty + q.y - AJ.g0.q.y;
+  } else if (AJ.gesto === "pellizco" && AJ.dedos.size >= 2) {
+    const [a, b] = [...AJ.dedos.values()], g = AJ.g0;
+    const d = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const centro = { x: (g.m.x - g.tx) / g.s, y: (g.m.y - g.ty) / g.s };  // punto de la foto bajo los dedos
+    fijarEscala(g.s * d / g.d);
+    AJ.v.tx = m.x - centro.x * AJ.v.s; AJ.v.ty = m.y - centro.y * AJ.v.s;
+  }
+  dibujar();
+});
+const soltar = (e) => {
+  if (!AJ.dedos.has(e.pointerId)) return;
+  AJ.dedos.delete(e.pointerId);
+  if (AJ.gesto === "marca") terminarMarca();
+  if (AJ.dedos.size === 1) empezarMover([...AJ.dedos.values()][0]);   // de dos dedos a uno: sigue moviendo
+  else if (AJ.dedos.size === 0) AJ.gesto = null;
+  dibujar();
+};
+["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => cvEl.addEventListener(ev, soltar));
+// en compu: rueda del mouse para hacer zoom
+cvEl.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const q = enLienzo(e);
+  zoomEn(q.x, q.y, Math.exp(-e.deltaY * 0.0015)); dibujar();
+}, { passive: false });
 
 function confirmarMedida() {
   cerrarAjusteFull();
