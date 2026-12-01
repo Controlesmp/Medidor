@@ -165,7 +165,7 @@ canvas{width:100%;border-radius:12px;touch-action:none;cursor:grab;display:block
     <h2>Contanos del peque</h2>
     <div class="sub">Edad</div>
     <div class="wrapchips" id="chips-edad" style="margin-bottom:18px"></div>
-    <div class="sub">¿Cómo es el pie?</div>
+    <div class="sub">¿Cómo es su pie? <span style="font-weight:400">(el pie, no el zapato)</span></div>
     <div class="grid3" id="chips-pie" style="margin-bottom:18px"></div>
     <div class="opcionales">
       <div class="t">Si lo sabés (opcional)</div>
@@ -354,9 +354,9 @@ const EDADES = [
 ];
 
 const TIPOS_PIE = [
-  { id: "delgado", label: "Delgado", plus: 0.5, desc: "Pie fino, angosto" },
-  { id: "normal",  label: "Normal",  plus: 1.0, desc: "Ancho estándar" },
-  { id: "ancho",   label: "Ancho",   plus: 1.0, desc: "Pie robusto o empeine alto" },
+  { id: "delgado", label: "Pie delgado", plus: 0.5, desc: "Pie fino, angosto" },
+  { id: "normal",  label: "Pie normal",  plus: 1.0, desc: "Ancho estándar" },
+  { id: "ancho",   label: "Pie ancho",   plus: 1.0, desc: "Pie robusto o empeine alto" },
 ];
 
 const HORMAS = { chica: 0.5, normal: 0, grande: -0.5 };
@@ -1332,8 +1332,8 @@ function mostrarResultado() {
   }
   const como = S.metodo === "regla" ? "con regla" : S.estimada ? "con foto, 4ª punta estimada" : "con foto";
   let det = `Pie medido (${como}): <strong>${coma(S.medida)} cm</strong><br>`;
-  det += `Plus por pie ${S.tipoPie.label.toLowerCase()}: <strong>+${coma(S.tipoPie.plus)} cm</strong><br>`;
-  if (ajusteHorma !== 0) det += `Ajuste por horma ${horma}: <strong>${ajusteHorma > 0 ? "+" : ""}${coma(ajusteHorma)} cm</strong><br>`;
+  det += `Plus por ${S.tipoPie.label.toLowerCase()}: <strong>+${coma(S.tipoPie.plus)} cm</strong><br>`;
+  if (ajusteHorma !== 0) det += `Ajuste por horma del calzado (${horma}): <strong>${ajusteHorma > 0 ? "+" : ""}${coma(ajusteHorma)} cm</strong><br>`;
   det += `Largo total: <strong>${coma(total)} cm → talle ${talle}</strong>`;
   if (S.metodo === "foto" && S.estimada) det += `<br><span style="color:var(--gris-claro);font-size:12.5px">Con una punta estimada la precisión es de ±0,5 cm aprox.</span>`;
   $("box-detalle").innerHTML = det;
