@@ -382,7 +382,9 @@ const TALLE_MIN = 16, TALLE_MAX = 42; // rango de talles que vende MiniPasos
 function calcularTalle(pieCm, plus, ajuste) {
   const total = pieCm + plus + ajuste;
   // se muestra el talle real, aunque quede fuera de lo que vende la tienda
-  const talle = Math.round(total * 1.5);
+  // "ante la duda, el más grande": un cuarto de talle de margen (no en horma grande)
+  const margen = ajuste < 0 ? 0 : 0.25;
+  const talle = Math.round(total * 1.5 + margen);
   const fueraRango = talle < TALLE_MIN || talle > TALLE_MAX;
   return { talle, total, fueraRango };
 }
@@ -1335,6 +1337,7 @@ function mostrarResultado() {
   det += `Plus por ${S.tipoPie.label.toLowerCase()}: <strong>+${coma(S.tipoPie.plus)} cm</strong><br>`;
   if (ajusteHorma !== 0) det += `Ajuste por horma del calzado (${horma}): <strong>${ajusteHorma > 0 ? "+" : ""}${coma(ajusteHorma)} cm</strong><br>`;
   det += `Largo total: <strong>${coma(total)} cm → talle ${talle}</strong>`;
+  if (ajusteHorma >= 0) det += `<br>El talle ya contempla un pequeño margen. Si queda holgado, se ajusta con una <a href="https://minipasos.com.ar/productos/plantillas-759999/" target="_blank" rel="noopener"><strong>plantilla</strong></a>.`;
   if (S.metodo === "foto" && S.estimada) det += `<br><span style="color:var(--gris-claro);font-size:12.5px">Con una punta estimada la precisión es de ±0,5 cm aprox.</span>`;
   $("box-detalle").innerHTML = det;
   const ch = chequeos(talle);
